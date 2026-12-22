@@ -4,7 +4,7 @@ android.enable_androidx = True
 
 android.add_src = android_src
 
-android.gradle_dependencies = com.microsoft.onnxruntime:onnxruntime-android:1.23.0,androidx.camera:camera-core:1.4.2,androidx.camera:camera-lifecycle:1.4.2
+android.gradle_dependencies = com.microsoft.onnxruntime:onnxruntime-android:1.23.0,androidx.camera:camera-core:1.4.2,androidx.camera:camera-camera2:1.4.2,androidx.camera:camera-lifecycle:1.4.2
 
 title = ObstaClear
 package.name = obstaclear
@@ -25,8 +25,6 @@ android.api = 35
 android.minapi = 24
 android.archs = arm64-v8a
 android.permissions = CAMERA
-
-android.gradle_dependencies = com.microsoft.onnxruntime:onnxruntime-android:1.23.0
 
 [buildozer]
 
