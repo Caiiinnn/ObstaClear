@@ -1,0 +1,6 @@
+venv/
+export_env/
+yolov8n.pt
+test_detection.py
+test_voice.ps1
+test_voice.py

@@ -1,0 +1,228 @@
+
+import cv2
+
+from kivy.app import App
+from kivy.clock import Clock
+from kivy.graphics.texture import Texture
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.label import Label
+from kivy.uix.image import Image
+from kivy.uix.button import Button
+
+from modules.camera import Camera
+from modules.detection_worker import DetectionWorker
+from modules.voice_guidance import VoiceGuidance
+
+
+MODEL_PATH = "assets/models/yolov8n_320.onnx"
+
+
+class ObstaClearApp(App):
+
+    def build(self):
+
+        self.camera = Camera()
+        self.detector_worker = None
+
+        self.camera_running = False
+        self.texture = None
+
+        self.voice = VoiceGuidance()
+
+        layout = BoxLayout(
+            orientation="vertical",
+            padding=15,
+            spacing=10
+        )
+
+        self.title_label = Label(
+            text="OBSTACLEAR",
+            font_size="28sp",
+            bold=True,
+            size_hint=(1, 0.10)
+        )
+
+        self.status_label = Label(
+            text="System Status: Ready",
+            font_size="16sp",
+            size_hint=(1, 0.08)
+        )
+
+        self.camera_display = Image(
+            size_hint=(1, 0.60)
+        )
+
+        self.detection_label = Label(
+            text="Detected Objects: None",
+            font_size="14sp",
+            size_hint=(1, 0.12)
+        )
+
+        self.camera_button = Button(
+            text="START DETECTION",
+            size_hint=(1, 0.10)
+        )
+
+        self.camera_button.bind(
+            on_press=self.toggle_camera
+        )
+
+        layout.add_widget(self.title_label)
+        layout.add_widget(self.status_label)
+        layout.add_widget(self.camera_display)
+        layout.add_widget(self.detection_label)
+        layout.add_widget(self.camera_button)
+
+        return layout
+
+    def on_start(self):
+        self.start_detection()
+
+    def start_detection(self):
+
+        if self.camera_running:
+            return
+
+        self.status_label.text = "Starting camera..."
+
+        if not self.camera.start():
+            self.status_label.text = "Camera unavailable!"
+            return
+
+        self.camera_running = True
+
+        self.status_label.text = "Loading AI model..."
+        self.camera_button.text = "STOP DETECTION"
+
+        self.detector_worker = DetectionWorker(
+            self.camera,
+            MODEL_PATH
+        )
+
+        self.detector_worker.start()
+
+        Clock.schedule_interval(
+            self.update_display,
+            1.0 / 15.0
+        )
+
+    def update_display(self, dt):
+
+        if self.detector_worker is None:
+            return
+
+        if self.detector_worker.error:
+            self.status_label.text = (
+                "AI Error: " + self.detector_worker.error
+            )
+            return
+
+        success, frame = self.camera.read_frame()
+
+        if not success:
+            return
+
+        frame = cv2.flip(frame, 1)
+
+        detections = self.detector_worker.read_result() or []
+        self.voice.process_detections(detections)
+
+        for item in detections:
+
+            x, y, w, h = item["box"]
+
+            label = (
+                f'{item["label"]} '
+                f'{item["confidence"]:.0%} '
+                f'{item["position"]}'
+            )
+
+            cv2.rectangle(
+                frame,
+                (x, y),
+                (x + w, y + h),
+                (0, 255, 0),
+                2
+            )
+
+            cv2.putText(
+                frame,
+                label,
+                (x, max(y - 10, 20)),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.5,
+                (0, 255, 0),
+                2
+            )
+
+        self.status_label.text = "System Status: AI Running"
+
+        # Convert image for Kivy.
+        frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+
+        height, width, channels = frame.shape
+
+        if self.texture is None:
+            self.texture = Texture.create(
+                size=(width, height),
+                colorfmt="rgb"
+            )
+            self.texture.flip_vertical()
+
+        self.texture.blit_buffer(
+            frame.tobytes(),
+            colorfmt="rgb",
+            bufferfmt="ubyte"
+        )
+
+        self.camera_display.texture = self.texture
+
+        if detections:
+            object_names = [
+                f'{item["label"]} - {item["position"]}'
+                for item in detections
+            ]
+
+            self.detection_label.text = (
+                "Detected: " + ", ".join(object_names[:5])
+            )
+        else:
+            self.detection_label.text = "Detected Objects: None"
+
+
+    def stop_detection(self):
+
+        Clock.unschedule(self.update_display)
+
+        if self.detector_worker is not None:
+            self.detector_worker.stop()
+            self.detector_worker = None
+
+        if self.camera_running:
+            self.camera.stop()
+
+        self.camera_running = False
+        self.texture = None
+
+        self.camera_display.texture = None
+
+        self.status_label.text = "System Status: Stopped"
+        self.detection_label.text = "Detected Objects: None"
+        self.camera_button.text = "START DETECTION"
+
+    def toggle_camera(self, instance):
+
+        if self.camera_running:
+            self.stop_detection()
+        else:
+            self.start_detection()
+
+    def on_stop(self):
+        self.stop_detection()
+
+        if hasattr(self, "voice"):
+            self.voice.stop()
+
+
+if __name__ == "__main__":
+    ObstaClearApp().run()
