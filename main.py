@@ -1,4 +1,3 @@
-
 import cv2
 
 from kivy.app import App
@@ -8,14 +7,17 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
 from kivy.uix.image import Image
 from kivy.uix.button import Button
+from kivy.utils import platform
 
-from modules.camera import Camera
+if platform == "android":
+    from modules.camera_android import Camera
+else:
+    from modules.camera import Camera
+
 from modules.detection_worker import DetectionWorker
 from modules.voice_guidance import VoiceGuidance
 
-
 MODEL_PATH = "assets/models/yolov8n_320.onnx"
-
 
 class ObstaClearApp(App):
 
