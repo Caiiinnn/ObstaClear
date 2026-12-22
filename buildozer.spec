@@ -1,0 +1,28 @@
+[app]
+
+title = ObstaClear
+package.name = obstaclear
+package.domain = org.obstaclear
+
+source.dir = .
+source.include_exts = py,png,jpeg,kv,atlast,onnx
+source.exclude_dirs = venv,.git,__pycache__
+
+version = 0.1.0
+
+requirements = python,kivy,numpy,opencv
+
+orientation = portrait
+fullscreen = 0
+
+android.api = 35
+android.minapi = 24
+android.archs = arm64-v8a
+android.permissions = CAMERA
+
+android.gradle_dependencies = com.microsoft.onnxruntime:onnxruntime-android:1.23.0
+
+[buildozer]
+
+log_level = 2
+warn_on_root = 1
