@@ -1,85 +1,135 @@
-def update_display(self, dt):
+package org.obstaclear.detection;
 
-    if self.detector_worker is None:
-        return
+import ai.onnxruntime.OnnxTensor;
+import ai.onnxruntime.OrtEnvironment;
+import ai.onnxruntime.OrtSession;
 
-    if self.detector_worker.error:
-        self.status_label.text = (
-            "AI Error: " + self.detector_worker.error
-        )
-        return
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
+import java.util.Collections;
+import java.util.Map;
 
-    # Get the newest camera frame independently.
-    success, frame = self.camera.read_frame()
+public class OrtDetector {
 
-    if not success:
-        return
+    private static OrtEnvironment environment;
+    private static OrtSession session;
+    private static String inputName;
+    private static String error = "";
 
-    # Mirror camera image.
-    frame = cv2.flip(frame, 1)
+    public static synchronized boolean initialize(String modelPath) {
 
-    # Get the latest available AI results.
-    detections = self.detector_worker.read_result()
+        try {
+            if (session != null) {
+                return true;
+            }
 
-    # Draw the latest bounding boxes over the live frame.
-    for item in detections:
+            environment = OrtEnvironment.getEnvironment();
 
-        x, y, w, h = item["box"]
+            OrtSession.SessionOptions options =
+                    new OrtSession.SessionOptions();
 
-        label = (
-            f'{item["label"]} '
-            f'{item["confidence"]:.0%} '
-            f'{item["position"]}'
-        )
+            try {
+                session = environment.createSession(
+                        modelPath,
+                        options
+                );
+            } finally {
+                options.close();
+            }
 
-        cv2.rectangle(
-            frame,
-            (x, y),
-            (x + w, y + h),
-            (0, 255, 0),
-            2
-        )
+            inputName = session.getInputNames()
+                    .iterator()
+                    .next();
 
-        cv2.putText(
-            frame,
-            label,
-            (x, max(y - 10, 20)),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.5,
-            (0, 255, 0),
-            2
-        )
+            error = "";
+            return true;
 
-    self.status_label.text = "System Status: AI Running"
+        } catch (Exception e) {
+            error = e.toString();
+            session = null;
+            return false;
+        }
+    }
 
-    # Convert image for Kivy.
-    frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    public static synchronized float[] run(byte[] inputBytes) {
 
-    height, width, channels = frame.shape
+        if (session == null || inputBytes == null) {
+            error = "ONNX session is not initialized.";
+            return null;
+        }
 
-    if self.texture is None:
-        self.texture = Texture.create(
-            size=(width, height),
-            colorfmt="rgb"
-        )
-        self.texture.flip_vertical()
+        try {
+            ByteBuffer byteBuffer =
+                    ByteBuffer.allocateDirect(inputBytes.length)
+                            .order(ByteOrder.nativeOrder());
 
-    self.texture.blit_buffer(
-        frame.tobytes(),
-        colorfmt="rgb",
-        bufferfmt="ubyte"
-    )
+            byteBuffer.put(inputBytes);
+            byteBuffer.rewind();
 
-    self.camera_display.texture = self.texture
+            FloatBuffer floatBuffer =
+                    byteBuffer.asFloatBuffer();
 
-    if detections:
-        object_names = [
-            f'{item["label"]} - {item["position"]}'
-            for item in detections
-        ]
+            long[] inputShape = {
+                    1, 3, 320, 320
+            };
 
-        self.detection_label.text = (
-            "Detected: " + ", ".join(object_names[:5])
-        )
-    else:
-        self.detection_label.text = "Detected Objects: None"
+            try (OnnxTensor input = OnnxTensor.createTensor(
+                    environment,
+                    floatBuffer,
+                    inputShape
+            )) {
+
+                Map<String, OnnxTensor> inputs =
+                        Collections.singletonMap(
+                                inputName,
+                                input
+                        );
+
+                try (OrtSession.Result results =
+                             session.run(inputs)) {
+
+                    OnnxTensor output =
+                            (OnnxTensor) results.get(0);
+
+                    FloatBuffer outputBuffer =
+                            output.getFloatBuffer();
+
+                    float[] outputData =
+                            new float[outputBuffer.remaining()];
+
+                    outputBuffer.get(outputData);
+
+                    error = "";
+                    return outputData;
+                }
+            }
+
+        } catch (Exception e) {
+            error = e.toString();
+            return null;
+        }
+    }
+
+    public static String getError() {
+        return error;
+    }
+
+    public static synchronized void close() {
+
+        try {
+            if (session != null) {
+                session.close();
+                session = null;
+            }
+
+            if (environment != null) {
+                environment.close();
+                environment = null;
+            }
+
+        } catch (Exception e) {
+            error = e.toString();
+        }
+    }
+}
