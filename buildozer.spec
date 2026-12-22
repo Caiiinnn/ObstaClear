@@ -5,12 +5,12 @@ package.name = obstaclear
 package.domain = org.obstaclear
 
 source.dir = .
-source.include_exts = py,png,jpeg,kv,atlast,onnx
+source.include_exts = py,png,jpg,jpeg,kv,atlas,onnx
 source.exclude_dirs = venv,.git,__pycache__
 
 version = 0.1.0
 
-requirements = python,kivy,numpy,opencv
+requirements = python3,kivy,numpy,opencv
 
 orientation = portrait
 fullscreen = 0
