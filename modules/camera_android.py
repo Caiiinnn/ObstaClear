@@ -1,0 +1,135 @@
+import cv2
+import numpy as np
+
+from jnius import autoclass
+from android.permissions import (
+    Permission,
+    check_permission,
+    request_permissions
+)
+
+
+class Camera:
+
+    def __init__(self, camera_index=0):
+        self.running = False
+        self.bridge = None
+        self.error = ""
+
+    def start(self):
+
+        if self.running:
+            return True
+
+        try:
+            if check_permission(Permission.CAMERA):
+                self._start_bridge()
+            else:
+                self.running = True
+                request_permissions(
+                    [Permission.CAMERA],
+                    self._permission_callback
+                )
+
+            return True
+
+        except Exception as e:
+            self.error = str(e)
+            self.running = False
+            print("Android camera error:", self.error)
+            return False
+
+    def _permission_callback(self, permissions, grants):
+
+        if all(grants):
+            self._start_bridge()
+        else:
+            self.error = "Camera permission denied."
+            self.running = False
+
+    def _start_bridge(self):
+
+        try:
+            PythonActivity = autoclass(
+                "org.kivy.android.PythonActivity"
+            )
+
+            CameraBridge = autoclass(
+                "org.obstaclear.camera.CameraBridge"
+            )
+
+            activity = PythonActivity.mActivity
+
+            CameraBridge.start(activity)
+
+            self.bridge = CameraBridge
+            self.running = True
+
+        except Exception as e:
+            self.error = str(e)
+            self.running = False
+            print("Camera bridge error:", self.error)
+
+    def read_frame(self):
+
+        if not self.running or self.bridge is None:
+            return False, None
+
+        try:
+            java_frame = self.bridge.getLatestFrame()
+
+            if java_frame is None:
+                return False, None
+
+            width = self.bridge.getWidth()
+            height = self.bridge.getHeight()
+            row_stride = self.bridge.getRowStride()
+
+            if width <= 0 or height <= 0 or row_stride <= 0:
+                return False, None
+
+            raw = np.frombuffer(
+                bytes(java_frame),
+                dtype=np.uint8
+            )
+
+            required = row_stride * height
+
+            if raw.size < required:
+                return False, None
+
+            raw = raw[:required].reshape(
+                height,
+                row_stride
+            )
+
+            rgba = raw[:, :width * 4].reshape(
+                height,
+                width,
+                4
+            )
+
+            frame = cv2.cvtColor(
+                rgba,
+                cv2.COLOR_RGBA2BGR
+            )
+
+            return True, frame.copy()
+
+        except Exception as e:
+            self.error = str(e)
+            print("Frame read error:", self.error)
+            return False, None
+
+    def stop(self):
+
+        try:
+            if self.bridge is not None:
+                self.bridge.stop()
+
+        except Exception as e:
+            print("Camera stop error:", e)
+
+        self.bridge = None
+        self.running = False
+        self.error = ""
