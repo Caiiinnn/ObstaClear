@@ -228,7 +228,7 @@ class ObstaClearApp(App):
             self.detector_worker.stop()
             self.detector_worker = None
 
-            self.camera.stop()
+        self.camera.stop()
 
         self.camera_running = False
         self.texture = None
