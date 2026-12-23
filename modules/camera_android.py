@@ -18,12 +18,14 @@ class Camera:
         self.error = ""
         self.on_ready = None
         self.on_error = None
+        self.start_requested = False
 
     def start(self, on_ready=None, on_error=None):
 
         if self.running:
             return True
 
+        self.start_requested = True
         self.on_ready = on_ready
         self.on_error = on_error
 
@@ -41,10 +43,15 @@ class Camera:
         except Exception as e:
             self.error = str(e)
             self.running = False
+            self.start_requested = False
+            
             print("Android camera error:", self.error)
             return False
 
     def _permission_callback(self, permissions, grants):
+
+        if not self.start_requested:
+            return
 
         if all(grants):
             if self._start_bridge():
@@ -55,6 +62,7 @@ class Camera:
                     self.on_error(self.error)
         else:
             self.error = "Camera permission denied."
+            self.start_requested = False
             if self.on_error:
                 self.on_error(self.error)
 
@@ -90,8 +98,13 @@ class Camera:
             return False, None
 
         try:
-            java_frame = self.bridge.getLatestFrame()
+            bridge_error = str(self.bridge.getError())
 
+            if bridge_error:
+                self.error = bridge_error
+                return False, None
+
+            Java_frame = self.bridge.getLatestFrame()
             if java_frame is None:
                 return False, None
 
@@ -136,6 +149,8 @@ class Camera:
             return False, None
 
     def stop(self):
+
+        self.start_requested = False
 
         try:
             if self.bridge is not None:
