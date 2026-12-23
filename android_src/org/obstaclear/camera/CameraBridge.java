@@ -84,7 +84,7 @@ public class CameraBridge implements LifecycleOwner {
                     return;
                 }
                 try{
-                    CameraProvider = future.get();
+                    cameraProvider = future.get();
                     
                     imageAnalysis = new ImageAnalysis.Builder()
                             .setTargetResolution(new Size(320, 240))
