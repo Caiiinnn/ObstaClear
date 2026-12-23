@@ -3,7 +3,12 @@ import cv2
 import threading
 import time
 
-from modules.detection import ObstacleDetector
+from kivy.utils import platform
+
+if platform == "android":
+    from modules.detection_android import ObstacleDetector
+else:
+    from modules.detection import ObstacleDetector
 
 
 class DetectionWorker:
