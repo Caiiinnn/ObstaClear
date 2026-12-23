@@ -47,11 +47,12 @@ class Camera:
     def _permission_callback(self, permissions, grants):
 
         if all(grants):
-            if self._start_bridge(): and 
+            if self._start_bridge():
                 if self.on_ready:
                     self.on_ready()
-            elif self.on_error:
-                self.on_error(self.error)
+            elif:
+                if self.on_error:
+                    self.on_error(self.error)
         else:
             self.error = "Camera permission denied."
             if self.on_error:
@@ -147,3 +148,4 @@ class Camera:
         self.running = False
         self.error = ""
         self.on_ready = None
+        self.on_error = None
