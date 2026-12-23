@@ -1,3 +1,4 @@
+
 import cv2
 import numpy as np
 
@@ -15,23 +16,25 @@ class Camera:
         self.running = False
         self.bridge = None
         self.error = ""
+        self.on_ready = None
 
-    def start(self):
+    def start(self, on_ready=None):
 
         if self.running:
             return True
 
+        self.on_ready = on_ready
+
         try:
             if check_permission(Permission.CAMERA):
-                self._start_bridge()
-            else:
-                self.running = True
-                request_permissions(
-                    [Permission.CAMERA],
-                    self._permission_callback
-                )
+                return self._start_bridge()
 
-            return True
+            request_permissions(
+                [Permission.CAMERA],
+                self._permission_callback
+            )
+
+            return None  # Permission request is pending.
 
         except Exception as e:
             self.error = str(e)
@@ -42,7 +45,8 @@ class Camera:
     def _permission_callback(self, permissions, grants):
 
         if all(grants):
-            self._start_bridge()
+            if self._start_bridge() and self.on_ready:
+                self.on_ready()
         else:
             self.error = "Camera permission denied."
             self.running = False
@@ -59,16 +63,19 @@ class Camera:
             )
 
             activity = PythonActivity.mActivity
-
             CameraBridge.start(activity)
 
             self.bridge = CameraBridge
             self.running = True
+            self.error = ""
+
+            return True
 
         except Exception as e:
             self.error = str(e)
             self.running = False
             print("Camera bridge error:", self.error)
+            return False
 
     def read_frame(self):
 
@@ -133,3 +140,4 @@ class Camera:
         self.bridge = None
         self.running = False
         self.error = ""
+        self.on_ready = None
