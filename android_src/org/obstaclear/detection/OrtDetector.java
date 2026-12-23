@@ -122,12 +122,6 @@ public class OrtDetector {
                 session.close();
                 session = null;
             }
-
-            if (environment != null) {
-                environment.close();
-                environment = null;
-            }
-
         } catch (Exception e) {
             error = e.toString();
         }
