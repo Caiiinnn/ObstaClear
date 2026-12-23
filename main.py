@@ -91,8 +91,25 @@ class ObstaClearApp(App):
 
         self.status_label.text = "Starting camera..."
 
-        if not self.camera.start():
-            self.status_label.text = "Camera unavailable!"
+        result = self.camera.start(
+            on_ready=self._on_camera_ready
+        )
+
+        if result is None:
+            self.status_label.text = "Waiting for camera permission..."
+            return
+
+        if not result:
+            self.status_label.text = (
+                "Camera unavailable: " + self.camera.error
+            )
+            return
+
+        self._on_camera_ready()
+
+    def _on_camera_ready(self):
+
+        if self.camera_running:
             return
 
         self.camera_running = True
