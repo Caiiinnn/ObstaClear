@@ -15,7 +15,11 @@ else:
     from modules.camera import Camera
 
 from modules.detection_worker import DetectionWorker
-from modules.voice_guidance import VoiceGuidance
+
+if platform == "android":
+    from modules.voice_guidance_android import VoiceGuidance
+else:
+    from modules.voice_guidance import VoiceGuidance
 
 MODEL_PATH = "assets/models/yolov8n_320.onnx"
 
