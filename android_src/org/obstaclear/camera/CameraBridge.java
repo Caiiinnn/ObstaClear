@@ -46,7 +46,7 @@ public class CameraBridge implements LifecycleOwner {
         return lifecycleRegistry;
     }
 
-    public static void start(Activity activity) {
+    public static synchronized void start(Activity activity) {
 
         if (instance != null) {
             return;
@@ -159,7 +159,7 @@ public class CameraBridge implements LifecycleOwner {
         return instance == null ? "" : instance.error;
     }
 
-    public static void stop() {
+    public static synchronized void stop() {
 
         if (instance == null) {
             return;
