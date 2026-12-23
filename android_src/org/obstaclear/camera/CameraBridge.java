@@ -23,6 +23,7 @@ import java.util.concurrent.Executors;
 public class CameraBridge implements LifecycleOwner {
 
     private static CameraBridge instance;
+    private volatile boolean stopped = false;
 
     private final LifecycleRegistry lifecycleRegistry;
     private final ExecutorService cameraExecutor;
@@ -78,36 +79,40 @@ public class CameraBridge implements LifecycleOwner {
 
         future.addListener(() -> {
 
-            try {
-                cameraProvider = future.get();
+            synchronized (CameraBridge.class){
+                if (stopped || instance != this){
+                    return;
+                }
+                try{
+                    CameraProvider = future.get();
+                    
+                    imageAnalysis = new ImageAnalysis.Builder()
+                            .setTargetResolution(new Size(320, 240))
+                            .setBackpressureStrategy(
+                                    ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST
+                            )
+                            .setOutputImageFormat(
+                                    ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888
+                            )
+                            .build();
 
-                imageAnalysis = new ImageAnalysis.Builder()
-                        .setTargetResolution(new Size(320, 240))
-                        .setBackpressureStrategy(
-                                ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST
-                        )
-                        .setOutputImageFormat(
-                                ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888
-                        )
-                        .build();
+                    imageAnalysis.setAnalyzer(
+                            cameraExecutor,
+                            this::processFrame
+                    );
 
-                imageAnalysis.setAnalyzer(
-                        cameraExecutor,
-                        this::processFrame
-                );
+                    cameraProvider.unbindAll();
 
-                cameraProvider.unbindAll();
+                    cameraProvider.bindToLifecycle(
+                            this,
+                            CameraSelector.DEFAULT_BACK_CAMERA,
+                            imageAnalysis
+                    );
 
-                cameraProvider.bindToLifecycle(
-                        this,
-                        CameraSelector.DEFAULT_BACK_CAMERA,
-                        imageAnalysis
-                );
-
-            } catch (Exception e) {
-                error = e.toString();
+                } catch (Exception e) {
+                    error = e.toString();
+                }
             }
-
         }, ContextCompat.getMainExecutor(activity));
     }
 
@@ -166,6 +171,7 @@ public class CameraBridge implements LifecycleOwner {
         }
 
         CameraBridge oldInstance = instance;
+        oldInstance.stopped = true;
         instance = null;
 
         if (oldInstance.cameraProvider != null) {
