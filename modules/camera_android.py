@@ -50,7 +50,7 @@ class Camera:
             if self._start_bridge():
                 if self.on_ready:
                     self.on_ready()
-            elif:
+            else:
                 if self.on_error:
                     self.on_error(self.error)
         else:
