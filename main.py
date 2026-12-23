@@ -92,7 +92,8 @@ class ObstaClearApp(App):
         self.status_label.text = "Starting camera..."
 
         result = self.camera.start(
-            on_ready=self._on_camera_ready
+            on_ready=self._on_camera_ready,
+            on_error=self._on_camera_error
         )
 
         if result is None:
@@ -128,6 +129,12 @@ class ObstaClearApp(App):
             self.update_display,
             1.0 / 15.0
         )
+
+    def _on_camera_error(self, error):
+
+        self.camera_running = False
+        self.status_label.text = "Camera Error: " + error
+        self.camera_button.text = "START DETECTION"
 
     def update_display(self, dt):
 
