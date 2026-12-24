@@ -1,5 +1,6 @@
 import cv2
 import time
+import threading
 
 from kivy.app import App
 from kivy.clock import Clock
@@ -37,6 +38,12 @@ class ObstaClearApp(App):
         self.camera_running = False
         self.camera_wait_event = None
         self.texture = None
+        self.preview_thread = None
+        self.preview_running = False
+
+        self.preview_lock = threading.Lock()
+        self.latest_preview = None
+        self.latest_preview_detections = []
 
         self.display_frame_count = 0
         self.display_total_time = 0
@@ -172,6 +179,15 @@ class ObstaClearApp(App):
 
         self.detector_worker.start()
 
+        self.preview_running = True
+
+        self.preview_thread = threading.thread(
+            targe=self._preview_loop,
+            daemon=True
+        )
+
+        self.preview_thread.start()
+
         Clock.schedule_interval(
             self.update_display,
             1.0 / 15.0
@@ -189,32 +205,21 @@ class ObstaClearApp(App):
         self.status_label.text = "Camera Error: " + error
         self.camera_button.text = "START DETECTION"
 
-    def update_display(self, dt):
+    def _preview_loop(self):
 
-        display_start = time.perf_counter()
-
-        if self.detector_worker is None:
-            return
-
-        if self.detector_worker.error:
-            error_message = self.detector_worker.error
-
-            self.stop_detection(
-                error_message = "AI Error: " + error_message
-            )
-            return
+    while self.preview_running and self.camera.running:
 
         success, frame = self.camera.read_frame()
 
         if not success:
-            return
+            time.sleep(0.01)
+            continue
 
         frame = cv2.flip(frame, 1)
 
         self.detector_worker.submit_frame(frame)
 
         detections = self.detector_worker.read_result() or []
-        self.voice.process_detections(detections)
 
         for item in detections:
 
@@ -244,12 +249,47 @@ class ObstaClearApp(App):
                 2
             )
 
-        self.status_label.text = "System Status: AI Running"
-
-        # Convert image for Kivy.
-        frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        frame = cv2.cvtColor(
+            frame,
+            cv2.COLOR_BGR2RGB
+        )
 
         height, width, channels = frame.shape
+
+        preview_data = frame.tobytes()
+
+        with self.preview_lock:
+            self.latest_preview = (
+                width,
+                height,
+                preview_data
+            )
+
+            self.latest_preview_detections = detections
+
+        time.sleep(1.0 / 15.0)
+
+    def update_display(self, dt):
+
+        if self.detector_worker is None:
+            return
+
+        if self.detector_worker.error:
+            error_message = self.detector_worker.error
+
+            self.stop_detection(
+                error_message="AI Error: " + error_message
+            )
+            return
+
+        with self.preview_lock:
+            preview = self.latest_preview
+            detections = self.latest_preview_detections.copy()
+
+        if preview is None:
+            return
+
+        width, height, preview_data = preview
 
         if self.texture is None:
             self.texture = Texture.create(
@@ -259,12 +299,16 @@ class ObstaClearApp(App):
             self.texture.flip_vertical()
 
         self.texture.blit_buffer(
-            frame.tobytes(),
+            preview_data,
             colorfmt="rgb",
             bufferfmt="ubyte"
         )
 
         self.camera_display.texture = self.texture
+
+        self.voice.process_detections(detections)
+
+        self.status_label.text = "System Status: AI Running"
 
         if detections:
             object_names = [
@@ -278,35 +322,21 @@ class ObstaClearApp(App):
         else:
             self.detection_label.text = "Detected Objects: None"
 
-        display_elapsed = time.perf_counter() - display_start
-
-        self.display_frame_count += 1
-        self.display_total_time += display_elapsed
-        self.display_max_time = max(
-            self.display_max_time,
-            display_elapsed
-        )
-
-        if self.display_frame_count >= 60:
-            print(
-                "DISPLAY AVG:",
-                round(
-                    self.display_total_time /
-                    self.display_frame_count * 1000,
-                    2
-                ),
-                "ms | MAX:",
-                round(self.display_max_time * 1000, 2),
-                "ms"
-            )
-
-            self.display_frame_count = 0
-            self.display_total_time = 0
-            self.display_max_time = 0
-
     def stop_detection(self, error_message=None):
 
         Clock.unschedule(self.update_display)
+
+        self.preview_running = False
+
+        if self.preview_thread is not None:
+            self.preview_thread.join(timeout=2)
+
+        if not self.preview_thread.is_alive():
+            self.preview_thread = None
+
+        with self.preview_lock:
+            self.latest_preview = None
+            self.latest_preview_detections = []
 
         if self.camera_wait_event is not None:
             self.camera_wait_event.cancel()
