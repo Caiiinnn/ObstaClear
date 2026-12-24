@@ -6,17 +6,22 @@ import time
 from kivy.utils import platform
 
 if platform == "android":
-    from modules.detection_android import ObstacleDetector
+    from modules.detection_android import(
+        ObstacleDetector,
+        load_java_detector_class
+    )
 else:
     from modules.detection import ObstacleDetector
 
 
 class DetectionWorker:
 
-    def __init__(self, camera, model_path):
+    def __init__(self, camera, model_path, java_detector_class=None):
 
         self.camera = camera
         self.model_path = model_path
+
+        self.java_detector_class = java_detector_class
 
         self.running = False
         self.thread = None
@@ -43,7 +48,13 @@ class DetectionWorker:
         detector = None
 
         try:
-            detector = ObstacleDetector(self.model_path)
+            if platform == "android":
+                detector = ObstacleDetector(
+                    self.model_path,
+                    self.java_detector_class
+                )
+            else:
+                detector = ObstacleDetector(self.model_path)
 
             target_interval = 1.0 / 3.0
 
