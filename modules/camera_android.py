@@ -165,4 +165,4 @@ class Camera:
             self.on_ready = None
             self.on_error = None
 
-        print("Android camera stoppped")
+        print("Android camera stopped")
