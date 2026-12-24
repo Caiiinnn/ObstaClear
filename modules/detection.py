@@ -120,3 +120,8 @@ class ObstacleDetector:
                 })
 
         return detections
+
+    def close(self):
+        if self.session is not None:
+            self.session = None
+            print("ONNX detector closed.")
