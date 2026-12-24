@@ -54,6 +54,7 @@ class VoiceGuidance:
 
         self.error = None
         self.process = None
+        self.process_lock = threading.Lock()
 
         # Locate eSpeak NG.
         self.espeak_path = shutil.which("espeak-ng")
@@ -81,24 +82,34 @@ class VoiceGuidance:
                 break
 
             try:
-                self.process = subprocess.Popen(
-                    [
-                        self.espeak_path,
-                        "-s", "165",
-                        "-v", "en-us",
-                        message
-                    ],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    creationflags=getattr(
-                        subprocess,
-                        "CREATE_NO_WINDOW",
-                        0
-                    )
-                )
+                with self.process_lock:
 
-                self.process.wait()
-                self.process = None
+                    if not self.running:
+                        break
+
+                    self.process = subprocess.Popen(
+                        [
+                            self.espeak_path,
+                            "-s", "165",
+                            "-v", "en-us",
+                            message
+                        ],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        creationflags=getattr(
+                            subprocess,
+                            "CREATE_NO_WINDOW",
+                            0
+                        )
+                    )
+
+                    process = self.process
+
+                process.wait()
+
+                with self.process_lock:
+                    if self.process is process:
+                        self.process = None
 
             except Exception as error:
                 self.error = str(error)
@@ -173,10 +184,19 @@ class VoiceGuidance:
 
         self.running = False
 
-        if self.process and self.process.poll() is None:
-            self.process.terminate()
+        with self.process_lock:
+            process = self.process
 
-        # Make room for the shutdown signal.
+            if process and process.poll() is None:
+                process.terminate()
+
+        if process and process.poll() is None:
+            try:
+                process.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+
         while not self.speech_queue.empty():
             try:
                 self.speech_queue.get_nowait()
@@ -187,3 +207,5 @@ class VoiceGuidance:
 
         if hasattr(self, "thread") and self.thread.is_alive():
             self.thread.join(timeout=3)
+
+        print("eSpeak NG stopped.")
