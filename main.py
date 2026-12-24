@@ -172,8 +172,8 @@ class ObstaClearApp(App):
             return
 
         if self.detector_worker.error:
-            self.status_label.text = (
-                "AI Error: " + self.detector_worker.error
+            error_message = self.stop_detection(
+                error_message = "AI Error: " + error_message
             )
             return
 
@@ -250,7 +250,7 @@ class ObstaClearApp(App):
             self.detection_label.text = "Detected Objects: None"
 
 
-    def stop_detection(self):
+    def stop_detection(self, error_message=None):
 
         Clock.unschedule(self.update_display)
 
@@ -269,7 +269,10 @@ class ObstaClearApp(App):
 
         self.camera_display.texture = None
 
-        self.status_label.text = "System Status: Stopped"
+        if error_message:
+            self.status_label.text = error_message
+        else:
+            self.status_label.text = "System Status: Stopped"
         self.detection_label.text = "Detected Objects: None"
         self.camera_button.text = "START DETECTION"
 
