@@ -182,7 +182,7 @@ class ObstaClearApp(App):
         self.preview_running = True
 
         self.preview_thread = threading.thread(
-            targe=self._preview_loop,
+            target=self._preview_loop,
             daemon=True
         )
 
@@ -207,67 +207,67 @@ class ObstaClearApp(App):
 
     def _preview_loop(self):
 
-    while self.preview_running and self.camera.running:
+        while self.preview_running and self.camera.running:
 
-        success, frame = self.camera.read_frame()
+            success, frame = self.camera.read_frame()
 
-        if not success:
-            time.sleep(0.01)
-            continue
+            if not success:
+                time.sleep(0.01)
+                continue
 
-        frame = cv2.flip(frame, 1)
+            frame = cv2.flip(frame, 1)
 
-        self.detector_worker.submit_frame(frame)
+            self.detector_worker.submit_frame(frame)
 
-        detections = self.detector_worker.read_result() or []
+            detections = self.detector_worker.read_result() or []
 
-        for item in detections:
+            for item in detections:
 
-            x, y, w, h = item["box"]
+                x, y, w, h = item["box"]
 
-            label = (
-                f'{item["label"]} '
-                f'{item["confidence"]:.0%} '
-                f'{item["position"]}'
-            )
+                label = (
+                    f'{item["label"]} '
+                    f'{item["confidence"]:.0%} '
+                    f'{item["position"]}'
+                )
 
-            cv2.rectangle(
+                cv2.rectangle(
+                    frame,
+                    (x, y),
+                    (x + w, y + h),
+                    (0, 255, 0),
+                    2
+                )
+
+                cv2.putText(
+                    frame,
+                    label,
+                    (x, max(y - 10, 20)),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.5,
+                    (0, 255, 0),
+                    2
+                )
+
+            frame = cv2.cvtColor(
                 frame,
-                (x, y),
-                (x + w, y + h),
-                (0, 255, 0),
-                2
+                cv2.COLOR_BGR2RGB
             )
 
-            cv2.putText(
-                frame,
-                label,
-                (x, max(y - 10, 20)),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.5,
-                (0, 255, 0),
-                2
-            )
+            height, width, channels = frame.shape
 
-        frame = cv2.cvtColor(
-            frame,
-            cv2.COLOR_BGR2RGB
-        )
+            preview_data = frame.tobytes()
 
-        height, width, channels = frame.shape
+            with self.preview_lock:
+                self.latest_preview = (
+                    width,
+                    height,
+                    preview_data
+                )
 
-        preview_data = frame.tobytes()
+                self.latest_preview_detections = detections
 
-        with self.preview_lock:
-            self.latest_preview = (
-                width,
-                height,
-                preview_data
-            )
-
-            self.latest_preview_detections = detections
-
-        time.sleep(1.0 / 15.0)
+            time.sleep(1.0 / 15.0)
 
     def update_display(self, dt):
 
@@ -331,7 +331,7 @@ class ObstaClearApp(App):
         if self.preview_thread is not None:
             self.preview_thread.join(timeout=2)
 
-        if not self.preview_thread.is_alive():
+        if (self.preview_thread is not None and not self.preview_thread.is_alive()):
             self.preview_thread = None
 
         with self.preview_lock:
