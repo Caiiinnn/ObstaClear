@@ -3,10 +3,10 @@ import os
 import cv2
 import numpy as np
 
-def load_java_detector_class();
-    return autoclass("org.obstaclear.detection.OrtDetector")
-
 from jnius import autoclass
+
+def load_java_detector_class():
+    return autoclass("org.obstaclear.detection.OrtDetector")
 
 
 class ObstacleDetector:
