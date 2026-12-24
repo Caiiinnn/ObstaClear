@@ -120,6 +120,9 @@ class ObstaClearApp(App):
         if not self.camera.running:
             return True
 
+        if not self.camera.is_ready():
+            return True
+
         success, frame = self.camera.read_frame()
 
         if not success:
