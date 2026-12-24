@@ -14,7 +14,7 @@ class Camera:
 		self.running = False
 		self.thread = None
 
-	def start(self):
+	def start(self, on_ready=None, on_error=None):
 		self.capture = cv2.VideoCapture(
 			self.camera_index, 
 			cv2.CAP_DSHOW
