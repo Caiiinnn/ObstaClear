@@ -32,6 +32,9 @@ class TTSListener(PythonJavaClass):
     @java_method("(I)V")
     def onInit(self, status):
 
+        if not self.owner.running:
+            return
+
         if status == TextToSpeech.SUCCESS:
 
             result = self.owner.tts.setLanguage(
