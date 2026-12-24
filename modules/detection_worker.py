@@ -6,13 +6,9 @@ import time
 from kivy.utils import platform
 
 if platform == "android":
-    from modules.detection_android import(
-        ObstacleDetector,
-        load_java_detector_class
-    )
+    from modules.detection_android import ObstacleDetector
 else:
     from modules.detection import ObstacleDetector
-
 
 class DetectionWorker:
 
