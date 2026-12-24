@@ -204,6 +204,8 @@ class ObstaClearApp(App):
 
         frame = cv2.flip(frame, 1)
 
+        self.detector_worker.submit_frame(frame)
+
         detections = self.detector_worker.read_result() or []
         self.voice.process_detections(detections)
 
