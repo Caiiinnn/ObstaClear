@@ -1,99 +1,129 @@
+
 import cv2
 import threading
 import time
 
+
 class Camera:
 
-	def __init__(self, camera_index=0):
-		self.camera_index = camera_index
-		self.capture = None
+    def __init__(self, camera_index=0):
+        self.camera_index = camera_index
+        self.capture = None
 
-		self.latest_frame = None
-		self.lock = threading.Lock()
+        self.latest_frame = None
+        self.lock = threading.Lock()
 
-		self.running = False
-		self.thread = None
-		self.error = ""
+        self.running = False
+        self.thread = None
+        self.error = ""
 
-	def start(self, on_ready=None, on_error=None):
-		self.error = ""
-		
-		self.capture = cv2.VideoCapture(
-			self.camera_index, 
-			cv2.CAP_DSHOW
-		)
+    def start(self, on_ready=None, on_error=None):
 
-		if not self.capture.isOpened():
-			print("DirectShow failed. Trying default camera backend...")
+        if self.running:
+            return True
 
-			self.capture.release()
-			self.capture = cv2.VideoCapture(self.camera_index)
+        if self.thread is not None and self.thread.is_alive():
+            self.error = "Previous camera thread is still stopping."
+            return False
 
-		if not self.capture.isOpened():
-			self.error = "Unable to access camera."
-			print(self.error)
-			return False
+        self.error = ""
+        self.thread = None
 
-		self.capture.set(cv2.CAP_PROP_FRAME_WIDTH, 320)
-		self.capture.set(cv2.CAP_PROP_FRAME_HEIGHT, 240)
+        self.capture = cv2.VideoCapture(
+            self.camera_index,
+            cv2.CAP_DSHOW
+        )
 
-		self.capture.set(
-			cv2.CAP_PROP_FOURCC,
-			cv2.VideoWriter_fourcc(*"MJPG")
-		)
+        if not self.capture.isOpened():
+            print("DirectShow failed. Trying default camera backend...")
 
-		self.capture.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+            self.capture.release()
+            self.capture = cv2.VideoCapture(self.camera_index)
 
-		self.running = True
+        if not self.capture.isOpened():
+            self.capture.release()
+            self.capture = None
+            self.error = "Unable to access camera."
+            print(self.error)
+            return False
 
-		self.thread = threading.Thread(
-			target=self._capture_loop,
-			daemon=True
-		)
+        self.capture.set(cv2.CAP_PROP_FRAME_WIDTH, 320)
+        self.capture.set(cv2.CAP_PROP_FRAME_HEIGHT, 240)
 
-		self.thread.start()
+        self.capture.set(
+            cv2.CAP_PROP_FOURCC,
+            cv2.VideoWriter_fourcc(*"MJPG")
+        )
 
-		print("Camera successfully started!")
-		return True
+        self.capture.set(cv2.CAP_PROP_BUFFERSIZE, 1)
 
-	def _capture_loop(self):
+        with self.lock:
+            self.latest_frame = None
 
-		while self.running:
+        self.running = True
 
-			success, frame = self.capture.read()
+        self.thread = threading.Thread(
+            target=self._capture_loop,
+            args=(self.capture,),
+            daemon=True
+        )
 
-			if success:
-				with self.lock:
-					self.latest_frame = frame
-			else:
-				time.sleep(0.01)
+        self.thread.start()
 
-	def read_frame(self):
+        print("Camera successfully started!")
+        return True
 
-		with self.lock:
-			if self.latest_frame is None:
-				return False, None
+    def _capture_loop(self, capture):
 
-			return True, self.latest_frame.copy()
+        try:
+            while self.running:
 
-	def stop(self):
-		self.running = False
+                success, frame = capture.read()
 
-		capture = self.capture
+                if not self.running:
+                    break
 
-		if self.thread is not None:
-			self.thread.join(timeout=1)
+                if success:
+                    with self.lock:
+                        self.latest_frame = frame
+                else:
+                    time.sleep(0.01)
 
-		if capture is not None:
-			capture.release()
+        except Exception as error:
+            if self.running:
+                self.error = str(error)
+                self.running = False
+                print("Camera capture error:", error)
 
-		if self.thread is not None:
-			self.thread.join(timeout=1)
-			self.thread = None
+    def read_frame(self):
 
-		self.capture = None
+        with self.lock:
+            if self.latest_frame is None:
+                return False, None
 
-		with self.lock:
-			self.latest_frame = None
+            return True, self.latest_frame.copy()
 
-		print("Camera stopped.")
+    def stop(self):
+
+        self.running = False
+
+        capture = self.capture
+
+        if capture is not None:
+            try:
+                capture.release()
+            except Exception as error:
+                print("Camera release error:", error)
+
+        if self.thread is not None:
+            self.thread.join(timeout=2)
+
+            if not self.thread.is_alive():
+                self.thread = None
+
+        self.capture = None
+
+        with self.lock:
+            self.latest_frame = None
+
+        print("Camera stopped.")
