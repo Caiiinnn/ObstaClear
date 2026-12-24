@@ -200,3 +200,10 @@ class ObstacleDetector:
                 })
 
         return detections
+
+    def close(self):
+        if self.java_detector is not None:
+
+            self.java_detector.close()
+            self.java_detector = None
+            print("Android ONNX detector closed.")
