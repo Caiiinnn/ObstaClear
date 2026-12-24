@@ -160,6 +160,8 @@ class ObstaClearApp(App):
             self.camera_wait_event.cancel()
             self.camera_wait_event = None
 
+        self.camera.stop()
+
         self.camera_running = False
         self.status_label.text = "Camera Error: " + error
         self.camera_button.text = "START DETECTION"
