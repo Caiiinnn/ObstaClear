@@ -96,6 +96,9 @@ class Camera:
         if not self.running or self.bridge is None:
             return False, None
 
+        if not self.is_ready():
+            return False, None
+
         try:
             bridge_error = str(self.bridge.getError())
 
@@ -146,6 +149,23 @@ class Camera:
             self.error = str(e)
             print("Frame read error:", self.error)
             return False, None
+
+    def is_ready(self):
+        if not self.running or self.bridge is None:
+            return False
+            
+        try:
+            bridge_error = str(self.bridge.getError())
+            if bridge_error:
+                self.error = bridge_error
+                return False
+                
+            return bool(self.bridge.isReady())
+
+        except Exception as error:
+            self.error = str(error)
+            print("Camera readiness error:", self.error)
+            return False
 
     def stop(self):
 
