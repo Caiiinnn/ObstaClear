@@ -3,12 +3,15 @@ import os
 import cv2
 import numpy as np
 
+def load_java_detector_class();
+    return autoclass("org.obstaclear.detection.OrtDetector")
+
 from jnius import autoclass
 
 
 class ObstacleDetector:
 
-    def __init__(self, model_path):
+    def __init__(self, model_path, java_detector_class=None):
 
         self.input_size = 320
         self.confidence_threshold = 0.40
@@ -54,9 +57,10 @@ class ObstacleDetector:
                 "ONNX model not found: " + full_model_path
             )
 
-        self.java_detector = autoclass(
-            "org.obstaclear.detection.OrtDetector"
-        )
+        if java_detector_class is None:
+            self.java_detector = load_java_detector_class()
+        else:
+            self.java_detector = java_detector_class
 
         initialized = self.java_detector.initialize(
             full_model_path
