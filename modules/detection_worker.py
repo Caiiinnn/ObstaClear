@@ -1,5 +1,3 @@
-
-import cv2
 import threading
 import time
 
@@ -39,6 +37,10 @@ class DetectionWorker:
 
         self.thread.start()
 
+    def submit_frame(self, frame):
+        with self.lock:
+            self.latest_frame = frame.copy()
+
     def _detection_loop(self):
 
         detector = None
@@ -61,13 +63,13 @@ class DetectionWorker:
             while self.running:
                 start_time = time.perf_counter()
 
-                success, frame = self.camera.read_frame()
+                with self.lock:
+                    frame = self.latest_frame
+                    self.latest_frame = None
 
-                if not success:
-                    time.sleep(0.05)
+                if frame is None:
+                    time.sleep(0.01)
                     continue
-
-                frame = cv2.flip(frame, 1)
 
                 inference_start = time.perf_counter()
 
