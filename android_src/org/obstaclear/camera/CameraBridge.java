@@ -24,6 +24,7 @@ public class CameraBridge implements LifecycleOwner {
 
     private static CameraBridge instance;
     private volatile boolean stopped = false;
+    private volatile boolean ready = false;
 
     private final LifecycleRegistry lifecycleRegistry;
     private final ExecutorService cameraExecutor;
@@ -131,6 +132,7 @@ public class CameraBridge implements LifecycleOwner {
             frameWidth = image.getWidth();
             frameHeight = image.getHeight();
             rowStride = plane.getRowStride();
+            ready = true;
 
         } catch (Exception e) {
             error = e.toString();
@@ -164,6 +166,10 @@ public class CameraBridge implements LifecycleOwner {
         return instance == null ? "" : instance.error;
     }
 
+    public static boolean isReady(){
+        return instance != null && instance.ready;
+    }
+
     public static synchronized void stop() {
 
         if (instance == null) {
@@ -172,6 +178,7 @@ public class CameraBridge implements LifecycleOwner {
 
         CameraBridge oldInstance = instance;
         oldInstance.stopped = true;
+        oldInstance.ready = false;
         instance = null;
 
         if (oldInstance.cameraProvider != null) {
