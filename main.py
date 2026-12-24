@@ -1,4 +1,5 @@
 import cv2
+import time
 
 from kivy.app import App
 from kivy.clock import Clock
@@ -36,6 +37,10 @@ class ObstaClearApp(App):
         self.camera_running = False
         self.camera_wait_event = None
         self.texture = None
+
+        self.display_frame_count = 0
+        self.display_total_time = 0
+        self.display_max_time = 0
 
         self.voice = VoiceGuidance()
 
@@ -186,6 +191,8 @@ class ObstaClearApp(App):
 
     def update_display(self, dt):
 
+        display_start = time.perf_counter()
+
         if self.detector_worker is None:
             return
 
@@ -271,6 +278,31 @@ class ObstaClearApp(App):
         else:
             self.detection_label.text = "Detected Objects: None"
 
+        display_elapsed = time.perf_counter() - display_start
+
+        self.display_frame_count += 1
+        self.display_total_time += display_elapsed
+        self.display_max_time = max(
+            self.display_max_time,
+            display_elapsed
+        )
+
+        if self.display_frame_count >= 60:
+            print(
+                "DISPLAY AVG:",
+                round(
+                    self.display_total_time /
+                    self.display_frame_count * 1000,
+                    2
+                ),
+                "ms | MAX:",
+                round(self.display_max_time * 1000, 2),
+                "ms"
+            )
+
+            self.display_frame_count = 0
+            self.display_total_time = 0
+            self.display_max_time = 0
 
     def stop_detection(self, error_message=None):
 
