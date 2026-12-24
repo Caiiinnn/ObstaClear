@@ -106,7 +106,7 @@ class Camera:
                 self.error = bridge_error
                 return False, None
 
-            Java_frame = self.bridge.getLatestFrame()
+            java_frame = self.bridge.getLatestFrame()
             if java_frame is None:
                 return False, None
 
