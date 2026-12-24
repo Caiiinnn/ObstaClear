@@ -54,10 +54,7 @@ class Camera:
             return
 
         if all(grants):
-            if self._start_bridge():
-                if self.on_ready:
-                    self.on_ready()
-            else:
+            if not self._start_bridge():
                 if self.on_error:
                     self.on_error(self.error)
         else:
