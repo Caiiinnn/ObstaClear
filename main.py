@@ -181,7 +181,7 @@ class ObstaClearApp(App):
 
         self.preview_running = True
 
-        self.preview_thread = threading.thread(
+        self.preview_thread = threading.Thread(
             target=self._preview_loop,
             daemon=True
         )
