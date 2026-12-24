@@ -17,6 +17,9 @@ else:
 from modules.detection_worker import DetectionWorker
 
 if platform == "android":
+    from modules.detection_android import load_java_detector_class
+
+if platform == "android":
     from modules.voice_guidance_android import VoiceGuidance
 else:
     from modules.voice_guidance import VoiceGuidance
@@ -145,9 +148,21 @@ class ObstaClearApp(App):
         self.status_label.text = "Loading AI model..."
         self.camera_button.text = "STOP DETECTION"
 
+        java_detector_class = None
+
+        if platform == "android":
+            try:
+                java_detector_class = load_java_detector_class()
+            except Exception as error:
+                self._on_camera_error(
+                    "AI Java class loading failed: " + str(error)
+                )
+                return
+
         self.detector_worker = DetectionWorker(
             self.camera,
-            MODEL_PATH
+            MODEL_PATH,
+            java_detector_class=java_detector_class
         )
 
         self.detector_worker.start()
