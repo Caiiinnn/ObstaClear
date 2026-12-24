@@ -126,7 +126,7 @@ class DetectionWorker:
         if self.thread is not None:
             self.thread.join(timeout=3)
 
-            if not self.threadis_alive():
+            if not self.thread.is_alive():
                 self.thread = None
 
         with self.lock:
