@@ -31,6 +31,7 @@ class ObstaClearApp(App):
         self.detector_worker = None
 
         self.camera_running = False
+        self.camera_wait_event = None
         self.texture = None
 
         self.voice = VoiceGuidance()
@@ -86,7 +87,7 @@ class ObstaClearApp(App):
 
     def start_detection(self):
 
-        if self.camera_running:
+        if self.camera_running or self.camera_wait_event is not None:
             return
 
         self.status_label.text = "Starting camera..."
@@ -96,18 +97,41 @@ class ObstaClearApp(App):
             on_error=self._on_camera_error
         )
 
-        if result is None:
-            self.status_label.text = "Waiting for camera permission..."
-            return
-
-        if not result:
+        if result is False:
             self.status_label.text = (
                 "Camera unavailable: " + self.camera.error
             )
             return
 
-        self._on_camera_ready()
+        if result is None:
+            self.status_label.text = "Waiting for camera permission..."
 
+        self.camera_wait_event = Clock.schedule_interval(
+            self._wait_for_camera_frame,
+            0.1
+        )
+
+    def _wait_for_camera_frame(self, dt):
+
+        if self.camera.error:
+            self._on_camera_error(self.camera.error)
+            return False
+
+        if not self.camera.running:
+            return True
+
+        success, frame = self.camera.read_frame()
+
+        if not success:
+            return True
+
+        if self.camera_wait_event is not None:
+            self.camera_wait_event.cancel()
+            self.camera_wait_event = None
+
+        self._on_camera_ready()
+        return False
+            
     def _on_camera_ready(self):
 
         if self.camera_running:
@@ -131,6 +155,10 @@ class ObstaClearApp(App):
         )
 
     def _on_camera_error(self, error):
+
+        if self.camera_wait_event is not None:
+            self.camera_wait_event.cancel()
+            self.camera_wait_event = None
 
         self.camera_running = False
         self.status_label.text = "Camera Error: " + error
@@ -223,6 +251,10 @@ class ObstaClearApp(App):
     def stop_detection(self):
 
         Clock.unschedule(self.update_display)
+
+        if self.camera_wait_event is not None:
+            self.camera_wait_event.cancel()
+            self.camera_wait_event = None
 
         if self.detector_worker is not None:
             self.detector_worker.stop()
