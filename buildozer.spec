@@ -30,6 +30,7 @@ android.permissions = CAMERA
 android.accept_sdk_license = True
 
 p4a.branch = develop
+p4a.local_recipes = ./p4a_recipes
 
 [buildozer]
 
