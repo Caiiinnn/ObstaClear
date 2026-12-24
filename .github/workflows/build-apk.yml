@@ -62,6 +62,31 @@ jobs:
         run: |
           buildozer android debug
 
+      - name: Verify OrtDetector in APK
+        run: |
+          APK_PATH="$(find bin -maxdepth 1 -name '*.apk' -print -quit)"
+
+          if [ -z "$APK_PATH" ]; then
+            echo "ERROR: APK file not found."
+            exit 1
+          fi
+
+          APKANALYZER="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -type f -name apkanalyzer | head -n 1)"
+
+          if [ -z "$APKANALYZER" ]; then
+            echo "ERROR: apkanalyzer not found."
+            exit 1
+          fi
+
+          "$APKANALYZER" dex packages --defined-only "$APK_PATH" | tee apk-classes.txt
+
+          if grep -Fq "OrtDetector" apk-classes.txt; then
+            echo "SUCCESS: OrtDetector is included in the APK."
+          else
+            echo "ERROR: OrtDetector is missing from the APK."
+            exit 1
+          fi
+
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
