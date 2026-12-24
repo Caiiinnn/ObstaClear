@@ -172,7 +172,9 @@ class ObstaClearApp(App):
             return
 
         if self.detector_worker.error:
-            error_message = self.stop_detection(
+            error_message = self.detector_worker.error
+
+            self.stop_detection(
                 error_message = "AI Error: " + error_message
             )
             return
