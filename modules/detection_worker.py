@@ -40,6 +40,8 @@ class DetectionWorker:
 
     def _detection_loop(self):
 
+        detector = None
+
         try:
             detector = ObstacleDetector(self.model_path)
 
@@ -72,23 +74,24 @@ class DetectionWorker:
                 if frame_count >= 30:
                     average = total_inference_time / frame_count
 
-                    print("Average inference time:", round(average * 1000, 2), "ms")
+                    print(
+                        "Average inference time:",
+                        round(average * 1000, 2),
+                        "ms"
+                    )
 
-                    print("Detection FPS:", round(frame_count / (time.perf_counter() - benchmark_start), 2))
+                    print(
+                        "Detection FPS:",
+                        round(
+                            frame_count /
+                            (time.perf_counter() - benchmark_start),
+                            2
+                        )
+                    )
 
                     frame_count = 0
                     total_inference_time = 0
                     benchmark_start = time.perf_counter()
-
-                for item in detections:
-
-                    x, y, w, h = item["box"]
-
-                    label = (
-                        f'{item["label"]} '
-                        f'{item["confidence"]:.0%} '
-                        f'{item["position"]}'
-                    )
 
                 with self.lock:
                     self.latest_detections = detections
@@ -102,6 +105,15 @@ class DetectionWorker:
         except Exception as error:
             self.error = str(error)
             print("Detection error:", error)
+
+        finally:
+            if detector is not None:
+                try:
+                    detector.close()
+                except Exception as error:
+                    print("Detector cleanup error:", error)
+
+            print("Detection worker finished.")
 
     def read_result(self):
         with self.lock:
