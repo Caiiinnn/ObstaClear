@@ -25,6 +25,8 @@ class Camera:
         if self.running:
             return True
 
+        self.error = ""
+
         self.start_requested = True
         self.on_ready = on_ready
         self.on_error = on_error
@@ -53,7 +55,7 @@ class Camera:
         if not self.start_requested:
             return
 
-        if all(grants):
+        if grants and all(grants):
             if not self._start_bridge():
                 if self.on_error:
                     self.on_error(self.error)
@@ -153,11 +155,14 @@ class Camera:
             if self.bridge is not None:
                 self.bridge.stop()
 
-        except Exception as e:
-            print("Camera stop error:", e)
+        except Exception as error:
+            print("Camera stop error:", error)
 
-        self.bridge = None
-        self.running = False
-        self.error = ""
-        self.on_ready = None
-        self.on_error = None
+        finally:
+            self.bridge = None
+            self.running = False
+            self.error = ""
+            self.on_ready = None
+            self.on_error = None
+
+        print("Android camera stoppped")
