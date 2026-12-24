@@ -29,6 +29,9 @@ public class OrtDetector {
             OrtSession.SessionOptions options =
                     new OrtSession.SessionOptions();
 
+            options.setIntraOpNumThreads(2);
+            options.setInterOpNumThreads(1);
+
             try {
                 session = environment.createSession(
                         modelPath,
