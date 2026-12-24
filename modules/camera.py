@@ -13,8 +13,11 @@ class Camera:
 
 		self.running = False
 		self.thread = None
+		self.error = ""
 
 	def start(self, on_ready=None, on_error=None):
+		self.error = ""
+		
 		self.capture = cv2.VideoCapture(
 			self.camera_index, 
 			cv2.CAP_DSHOW
@@ -27,7 +30,8 @@ class Camera:
 			self.capture = cv2.VideoCapture(self.camera_index)
 
 		if not self.capture.isOpened():
-			print("Unable to access camera.")
+			self.error = "Unable to access camera."
+			print(self.error)
 			return False
 
 		self.capture.set(cv2.CAP_PROP_FRAME_WIDTH, 320)
