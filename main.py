@@ -45,6 +45,16 @@ class ObstaClearApp(App):
         self.latest_preview = None
         self.latest_preview_detections = []
 
+        self.performance_lock = threading.Lock()
+
+        self.preview_frame_count = 0
+        self.display_frame_count = 0
+
+        self.preview_fps = 0
+        self.display_fps = 0
+
+        self.performance_last_update = time.perf_counter()
+
         self.display_frame_count = 0
         self.display_total_time = 0
         self.display_max_time = 0
@@ -67,7 +77,10 @@ class ObstaClearApp(App):
         self.status_label = Label(
             text="System Status: Ready",
             font_size="16sp",
-            size_hint=(1, 0.08)
+            size_hint=(1, 0.08),
+            text="Preview: 0 FPS | Display: 0 FPS",
+            font_size="12sp",
+            size_hint=(1, 0.05)
         )
 
         self.camera_display = Image(
@@ -91,6 +104,7 @@ class ObstaClearApp(App):
 
         layout.add_widget(self.title_label)
         layout.add_widget(self.status_label)
+        layout.add_widget(self.self.performance_label)
         layout.add_widget(self.camera_display)
         layout.add_widget(self.detection_label)
         layout.add_widget(self.camera_button)
@@ -267,6 +281,9 @@ class ObstaClearApp(App):
 
                 self.latest_preview_detections = detections
 
+            with self.performance_lock:
+                self.preview_frame_count += 1
+
             time.sleep(1.0 / 15.0)
 
     def update_display(self, dt):
@@ -305,6 +322,32 @@ class ObstaClearApp(App):
         )
 
         self.camera_display.texture = self.texture
+
+        with self.performance_lock:
+            self.display_frame_count += 1
+
+            now = time.perf_counter()
+            elapsed = now - self.performance_last_update
+
+            if elapsed >= 1.0:
+
+                self.preview_fps = (
+                    self.preview_frame_count / elapsed
+                )
+
+                self.display_fps = (
+                    self.display_frame_count / elapsed
+                )
+
+                self.preview_frame_count = 0
+                self.display_frame_count = 0
+
+                self.performance_last_update = now
+
+                self.performance_label.text = (
+                    f"Preview: {self.preview_fps:.1f} FPS | "
+                    f"Display: {self.display_fps:.1f} FPS"
+                )
 
         self.voice.process_detections(detections)
 
