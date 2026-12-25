@@ -78,6 +78,9 @@ class ObstaClearApp(App):
             text="System Status: Ready",
             font_size="16sp",
             size_hint=(1, 0.08),
+        )
+
+        self.performance_label = Label(
             text="Preview: 0 FPS | Display: 0 FPS",
             font_size="12sp",
             size_hint=(1, 0.05)
@@ -104,7 +107,7 @@ class ObstaClearApp(App):
 
         layout.add_widget(self.title_label)
         layout.add_widget(self.status_label)
-        layout.add_widget(self.self.performance_label)
+        layout.add_widget(self.performance_label)
         layout.add_widget(self.camera_display)
         layout.add_widget(self.detection_label)
         layout.add_widget(self.camera_button)
