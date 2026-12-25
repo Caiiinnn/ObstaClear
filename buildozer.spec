@@ -25,7 +25,7 @@ android.api = 36
 android.minapi = 24
 android.ndk = 29
 android.archs = arm64-v8a
-android.permissions = CAMERA
+android.permissions = CAMERA, INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, CHANGE_WIFI_STATE, (name=android.permission.NEARBY_WIFI_DEVICES;usesPermissionFlags=neverForLocation), (name=android.permission.ACCESS_FINE_LOCATION;maxSdkVersion=32)
 
 android.accept_sdk_license = True
 
