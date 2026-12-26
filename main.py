@@ -9,6 +9,7 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
 from kivy.uix.image import Image
 from kivy.uix.button import Button
+from kivy.uix.spinner import Spinner
 from kivy.utils import platform
 
 if platform == "android":
@@ -88,6 +89,18 @@ class ObstaClearApp(App):
             size_hint=(1, 0.08),
         )
 
+        self.camera_source_spinner = Spinner(
+            text="Phone Camera",
+            values=("Phone Camera", "ESP32-CAM"),
+            size_hint=(1, 0.07)
+        )
+
+        self.camera_source_spinner.bind(
+            text=self.on_camera_source_selected
+        )
+
+        self._updating_source_spinner = False
+
         self.performance_label = Label(
             text="Preview: 0 FPS | Display: 0 FPS",
             font_size="12sp",
@@ -95,13 +108,13 @@ class ObstaClearApp(App):
         )
 
         self.camera_display = Image(
-            size_hint=(1, 0.60)
+            size_hint=(1, 0.50)
         )
 
         self.detection_label = Label(
             text="Detected Objects: None",
             font_size="14sp",
-            size_hint=(1, 0.12)
+            size_hint=(1, 0.10)
         )
 
         self.camera_button = Button(
@@ -115,12 +128,63 @@ class ObstaClearApp(App):
 
         layout.add_widget(self.title_label)
         layout.add_widget(self.status_label)
+        layout.add_widget(self.camera_source_spinner)
         layout.add_widget(self.performance_label)
         layout.add_widget(self.camera_display)
         layout.add_widget(self.detection_label)
         layout.add_widget(self.camera_button)
 
         return layout
+
+    def on_camera_source_selected(self, spinner, text):
+
+        if self._updating_source_spinner:
+            return
+
+        # Prevent switching while detection is active
+        if self.camera_running or self.camera_wait_event is not None:
+
+            self._updating_source_spinner = True
+            spinner.text = (
+                "ESP32-CAM"
+                if self.camera_source == "esp32"
+                else "Phone Camera"
+            )
+            self._updating_source_spinner = False
+
+            self.status_label.text = (
+                "Stop detection before changing camera source."
+            )
+            return
+
+        if text == "ESP32-CAM":
+
+            if self.esp32_camera is None:
+                self.status_label.text = (
+                    "ESP32-CAM is not configured yet. "
+                    "Connect it through Wi-Fi first."
+                )
+
+                self._updating_source_spinner = True
+                spinner.text = "Phone Camera"
+                self._updating_source_spinner = False
+                return
+
+            self.camera = self.esp32_camera
+            self.camera_source = "esp32"
+
+            self.status_label.text = (
+                "Camera source: ESP32-CAM"
+            )
+
+        else:
+
+            self.camera = self.phone_camera
+            self.camera_source = "phone"
+
+            self.status_label.text = (
+                "Camera source: Phone Camera"
+            )
 
     def on_start(self):
         self.start_detection()
