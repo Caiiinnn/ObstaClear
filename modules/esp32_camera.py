@@ -143,7 +143,15 @@ class Esp32Camera:
             return False, None
 
         try:
-            if not self.bridge.isReady():
+            bridge_error = str(self.bridge.getError())
+
+            if bridge_error:
+                self.error = bridge_error
+                return False, None
+
+            self.error = ""
+
+            if not self.bridge.isReady()
                 return False, None
 
             jpeg_data = self.bridge.getLatestFrame()
@@ -181,6 +189,13 @@ class Esp32Camera:
             return False
 
         try:
+            bridge_error = str(self.bridge.getError())
+
+            if bridge_error:
+                self.error = bridge_error
+                return False
+
+            self.error = ""
             return bool(self.bridge.isReady())
 
         except Exception as e:
