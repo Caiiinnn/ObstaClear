@@ -140,6 +140,8 @@ class ObstaClearApp(App):
 
         self.settings_screen = CameraSettingsScreen(
             on_back=self.show_main_screen,
+            on_source_change=self.on_camera_source_selected,
+            current_source=self.camera_source,
             name="camera_settings"
         )
 
@@ -155,6 +157,43 @@ class ObstaClearApp(App):
 
     def show_main_screen(self):
         self.screen_manager.current = "main"
+
+    def on_camera_source_selected(self, source):
+
+        if self.camera_running or self.camera_wait_event is not None:
+            return (
+                False,
+                "Please stop detection before changing camera sources."
+            )
+
+        if source == "phone":
+
+            self.camera = self.phone_camera
+            self.camera_source = "phone"
+
+            return (
+                True,
+                "Phone Camera selected successfully."
+            )
+
+        if source == "esp32":
+
+            if self.esp32_camera is None:
+                return (
+                    False,
+                    "ESP32-CAM is not configured yet. "
+                    "Wi-Fi connection setup will be added next."
+                )
+
+            self.camera = self.esp32_camera
+            self.camera_source = "esp32"
+
+            return (
+                True,
+                "ESP32-CAM selected successfully."
+            )
+
+        return False, "Unknown camera source."
     
     def on_start(self):
         self.start_detection()
