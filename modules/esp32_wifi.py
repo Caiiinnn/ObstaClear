@@ -1,6 +1,8 @@
 
 from jnius import autoclass
 
+from kivy.clock import Clock
+
 from android.permissions import (
     check_permission,
     request_permissions
@@ -24,9 +26,12 @@ class Esp32Wifi:
 
         self.error = ""
         self.start_requested = False
+        self.was_connected = False
 
         self.on_connected = None
         self.on_error = None
+
+        self.poll_event = None
 
     def connect(
         self,
@@ -49,6 +54,7 @@ class Esp32Wifi:
         self.on_error = on_error
 
         self.error = ""
+        self.was_connected = False
         self.start_requested = True
 
         try:
@@ -126,11 +132,70 @@ class Esp32Wifi:
                 self._notify_error()
                 return False
 
+            self.poll_event = Clock.schedule_interval(
+                self._poll_connection,
+                0.25
+            )
+
             return True
 
         except Exception as e:
             self.error = str(e)
             self.start_requested = False
+            self._notify_error()
+            return False
+
+    def _poll_connection(self, dt):
+        if not self.bridge:
+            return False
+
+        try:
+            status = str(self.bridge.getStatus())
+
+            if status == "CONNECTED":
+                if not self.was_connected:
+                    self.was_connected = True
+
+                    if self.on_connected:
+                        try:
+                            self.on_connected()
+                        except Exception as e:
+                            print(
+                                "Wi-Fi connected callback error:",
+                                e
+                            )
+
+                return True
+
+            if status in ("UNAVAILABLE", "ERROR", "UNSUPPORTED"):
+                self.error = self.get_error() or (
+                    "Unable to connect to the Wi-Fi network."
+                )
+
+                self.start_requested = False
+                self._stop_polling()
+                self._notify_error()
+                return False
+
+            if status == "DISCONNECTED":
+                if self.was_connected:
+                    self.error = self.get_error() or (
+                        "The Wi-Fi connection was lost."
+                    )
+
+                    self.was_connected = False
+                    self.start_requested = False
+                    self._stop_polling()
+                    self._notify_error()
+
+                return False
+
+            return True
+
+        except Exception as e:
+            self.error = str(e)
+            self.start_requested = False
+            self._stop_polling()
             self._notify_error()
             return False
 
@@ -174,8 +239,16 @@ class Esp32Wifi:
             self.error = str(e)
             return None
 
+    def _stop_polling(self):
+        if self.poll_event is not None:
+            self.poll_event.cancel()
+            self.poll_event = None
+
     def disconnect(self):
         self.start_requested = False
+        self.was_connected = False
+
+        self._stop_polling()
 
         try:
             if self.bridge is not None:
@@ -189,6 +262,12 @@ class Esp32Wifi:
             self.ssid = ""
             self.password = ""
 
+            self.on_connected = None
+            self.on_error = None
+
     def _notify_error(self):
         if self.on_error:
-            self.on_error(self.error)
+            try:
+                self.on_error(self.error)
+            except Exception as e:
+                print("Wi-Fi error callback error:", e)
