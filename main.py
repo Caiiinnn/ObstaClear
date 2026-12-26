@@ -90,10 +90,13 @@ class ObstaClearApp(App):
 
         self.voice = VoiceGuidance()
 
+        
+        # MAIN SCREEN - CONCEPT PREVIEW LAYOUT
+
         layout = BoxLayout(
             orientation="vertical",
-            padding=dp(16),
-            spacing=dp(10)
+            padding=dp(12),
+            spacing=dp(7)
         )
 
         set_widget_background(
@@ -106,13 +109,13 @@ class ObstaClearApp(App):
 
         header = BoxLayout(
             orientation="vertical",
-            size_hint=(1, 0.12),
-            spacing=dp(2)
+            size_hint=(1, 0.10),
+            spacing=dp(1)
         )
 
         self.title_label = Label(
             text="OBSTACLEAR",
-            font_size="28sp",
+            font_size="25sp",
             bold=True,
             color=(1, 1, 1, 1),
             halign="left",
@@ -121,7 +124,7 @@ class ObstaClearApp(App):
 
         subtitle = Label(
             text="SMART OBSTACLE DETECTION",
-            font_size="11sp",
+            font_size="10sp",
             color=(0.55, 0.72, 0.82, 1),
             halign="left"
         )
@@ -129,74 +132,150 @@ class ObstaClearApp(App):
         header.add_widget(self.title_label)
         header.add_widget(subtitle)
 
-        # SYSTEM STATUS
+        # SYSTEM STATUS PANEL
+
+        status_panel = BoxLayout(
+            orientation="horizontal",
+            padding=dp(8),
+            size_hint=(1, 0.06)
+        )
+
+        set_widget_background(
+            status_panel,
+            (0.07, 0.17, 0.17, 1),
+            radius=10
+        )
 
         self.status_label = Label(
             text="SYSTEM STATUS: READY",
-            font_size="14sp",
+            font_size="12sp",
             bold=True,
             color=(0.35, 0.9, 0.65, 1),
-            size_hint=(1, 0.07)
-        )
-
-        # PERFORMANCE
-
-        self.performance_label = Label(
-            text="Preview: 0 FPS | Display: 0 FPS",
-            font_size="11sp",
-            color=(0.65, 0.75, 0.82, 1),
-            size_hint=(1, 0.05)
-        )
-
-        # CAMERA PREVIEW PANEL
-
-        preview_panel = BoxLayout(
-            orientation="vertical",
-            padding=dp(4),
-            size_hint=(1, 0.45)
-        )
-
-        set_widget_background(
-            preview_panel,
-            (0.09, 0.15, 0.20, 1)
-        )
-
-        self.camera_display = Image(
-            size_hint=(1, 1)
-        )
-
-        preview_panel.add_widget(self.camera_display)
-
-        # DETECTION INFORMATION
-
-        detection_panel = BoxLayout(
-            orientation="vertical",
-            padding=dp(12),
-            size_hint=(1, 0.12)
-        )
-
-        set_widget_background(
-            detection_panel,
-            (0.08, 0.14, 0.19, 1)
-        )
-
-        self.detection_label = Label(
-            text="Detected Objects: None",
-            font_size="14sp",
-            color=(1, 1, 1, 1),
             halign="left",
             valign="middle"
         )
 
-        detection_panel.add_widget(
-            self.detection_label
+        status_panel.add_widget(self.status_label)
+
+        # LIVE CAMERA PREVIEW
+
+        preview_panel = BoxLayout(
+            orientation="vertical",
+            padding=dp(5),
+            spacing=dp(3),
+            size_hint=(1, 0.42)
         )
+
+        set_widget_background(
+            preview_panel,
+            (0.09, 0.15, 0.20, 1),
+            radius=14
+        )
+
+        preview_heading = Label(
+            text="LIVE CAMERA FEED",
+            font_size="11sp",
+            bold=True,
+            color=(0.55, 0.82, 0.9, 1),
+            size_hint=(1, 0.12)
+        )
+
+        self.camera_display = Image(
+            size_hint=(1, 0.88)
+        )
+
+        preview_panel.add_widget(preview_heading)
+        preview_panel.add_widget(self.camera_display)
+
+        # LATEST DETECTION PANEL
+
+        detection_panel = BoxLayout(
+            orientation="vertical",
+            padding=dp(10),
+            spacing=dp(3),
+            size_hint=(1, 0.16)
+        )
+
+        set_widget_background(
+            detection_panel,
+            (0.08, 0.14, 0.19, 1),
+            radius=12
+        )
+
+        detection_heading = Label(
+            text="LATEST DETECTION",
+            font_size="11sp",
+            bold=True,
+            color=(0.55, 0.82, 0.9, 1),
+            size_hint=(1, 0.30),
+            halign="left"
+        )
+
+        self.detection_label = Label(
+            text="No obstacles detected",
+            font_size="14sp",
+            color=(1, 1, 1, 1),
+            halign="left",
+            valign="middle",
+            size_hint=(1, 0.70)
+        )
+
+        detection_panel.add_widget(detection_heading)
+        detection_panel.add_widget(self.detection_label)
+
+        # PERFORMANCE AND VOICE STATUS CARDS
+
+        metrics_panel = BoxLayout(
+            orientation="horizontal",
+            spacing=dp(6),
+            size_hint=(1, 0.10)
+        )
+
+        self.preview_metric_label = Label(
+            text="PREVIEW\n0 FPS",
+            font_size="10sp",
+            bold=True,
+            color=(0.65, 0.85, 0.9, 1)
+        )
+        set_widget_background(
+            self.preview_metric_label,
+            (0.08, 0.14, 0.19, 1),
+            radius=9
+        )
+
+        self.display_metric_label = Label(
+            text="DISPLAY\n0 FPS",
+            font_size="10sp",
+            bold=True,
+            color=(0.65, 0.85, 0.9, 1)
+        )
+        set_widget_background(
+            self.display_metric_label,
+            (0.08, 0.14, 0.19, 1),
+            radius=9
+        )
+
+        self.voice_status_label = Label(
+            text="VOICE\nSTARTING",
+            font_size="10sp",
+            bold=True,
+            color=(0.35, 0.9, 0.65, 1)
+        )
+        set_widget_background(
+            self.voice_status_label,
+            (0.08, 0.14, 0.19, 1),
+            radius=9
+        )
+
+        metrics_panel.add_widget(self.preview_metric_label)
+        metrics_panel.add_widget(self.display_metric_label)
+        metrics_panel.add_widget(self.voice_status_label)
 
         # START / STOP DETECTION
 
         self.camera_button = Button(
             text="START DETECTION",
-            size_hint=(1, 0.10),
+            size_hint=(1, 0.09),
             background_normal="",
             background_down="",
             background_color=(0.08, 0.43, 0.32, 1),
@@ -213,12 +292,12 @@ class ObstaClearApp(App):
 
         self.settings_button = Button(
             text="CAMERA SETTINGS",
-            size_hint=(1, 0.09),
+            size_hint=(1, 0.07),
             background_normal="",
             background_down="",
             background_color=(0.12, 0.23, 0.31, 1),
             color=(1, 1, 1, 1),
-            font_size="14sp",
+            font_size="13sp",
             bold=True
         )
 
@@ -226,15 +305,16 @@ class ObstaClearApp(App):
             on_press=self.open_camera_settings
         )
 
-        # MAIN SCREEN WIDGET ORDER
+        # MAIN SCREEN ORDER
 
         layout.add_widget(header)
-        layout.add_widget(self.status_label)
-        layout.add_widget(self.performance_label)
+        layout.add_widget(status_panel)
         layout.add_widget(preview_panel)
         layout.add_widget(detection_panel)
+        layout.add_widget(metrics_panel)
         layout.add_widget(self.camera_button)
         layout.add_widget(self.settings_button)
+
         main_screen = Screen(name="main")
         main_screen.add_widget(layout)
 
@@ -528,10 +608,25 @@ class ObstaClearApp(App):
 
                 self.performance_last_update = now
 
-                self.performance_label.text = (
-                    f"Preview: {self.preview_fps:.1f} FPS | "
-                    f"Display: {self.display_fps:.1f} FPS"
+                self.preview_metric_label.text = (
+                    f"PREVIEW\n{self.preview_fps:.1f} FPS"
                 )
+
+                self.preview_metric_label.text = (
+                    f"DISPLAY\n{self.display_fps:.1f} FPS"
+                )
+
+        if self.voice.error:
+            self.voice_status_label.text = "VOICE\nERROR"
+            self.voice_status_label.color = (1, 0.4, 0.4, 1)
+
+        elif self.voice.initialized:
+            self.voice_status_label.text = "VOICE\nREADY"
+            self.voice_status_label.color = (0.35, 0.9, 0.65, 1)
+
+        else:
+            self.voice_status_label.text = "VOICE\nSTARTING"
+            self.voice_status_label.color = (0.9, 0.75, 0.35, 1)
 
         self.voice.process_detections(detections)
 
