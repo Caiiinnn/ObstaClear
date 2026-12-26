@@ -133,7 +133,7 @@ public class CameraBridge implements LifecycleOwner {
             frameWidth = image.getWidth();
             frameHeight = image.getHeight();
             rowStride = plane.getRowStride();
-            rotationDegrees = image.getImageInfo().getRotationDegress();
+            rotationDegrees = image.getImageInfo().getRotationDegrees();
             ready = true;
 
         } catch (Exception e) {
