@@ -13,6 +13,8 @@ from kivy.utils import platform
 
 if platform == "android":
     from modules.camera_android import Camera
+    from modules.esp32_wifi import Esp32Wifi
+    from modules.esp32_camera import Esp32Camera
 else:
     from modules.camera import Camera
 
@@ -32,7 +34,13 @@ class ObstaClearApp(App):
 
     def build(self):
 
-        self.camera = Camera()
+        self.phone_camera = Camera()
+        self.camera = self.phone_camera
+
+        self.esp32_wifi = Esp32Wifi() if platform == "android" else None
+        self.esp32_camera = None
+
+        self.camera_source = "phone"
         self.detector_worker = None
 
         self.camera_running = False
