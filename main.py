@@ -47,10 +47,10 @@ def update_background(instance, value):
     background.pos = instance.pos
     background.size = instance.size
 
-widget.bind(
+    widget.bind(
     pos=update_background,
     size=update_background
-)
+    )
 
 class ObstaClearApp(App):
 
