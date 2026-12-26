@@ -129,11 +129,11 @@ class ObstaClearApp(App):
 
         layout.add_widget(self.title_label)
         layout.add_widget(self.status_label)
-        layout.add_widget(self.settings_button)
         layout.add_widget(self.performance_label)
         layout.add_widget(self.camera_display)
         layout.add_widget(self.detection_label)
         layout.add_widget(self.camera_button)
+        layout.add_widget(self.settings_button)
 
         main_screen = Screen(name="main")
         main_screen.add_widget(layout)
