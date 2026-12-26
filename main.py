@@ -612,7 +612,7 @@ class ObstaClearApp(App):
                     f"PREVIEW\n{self.preview_fps:.1f} FPS"
                 )
 
-                self.preview_metric_label.text = (
+                self.display_metric_label.text = (
                     f"DISPLAY\n{self.display_fps:.1f} FPS"
                 )
 
