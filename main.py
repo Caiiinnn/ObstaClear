@@ -9,8 +9,10 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
 from kivy.uix.image import Image
 from kivy.uix.button import Button
-from kivy.uix.spinner import Spinner
 from kivy.utils import platform
+from kivy.uix.screenmanager import ScreenManager, Screen
+
+from modules.camera_settings_screen import CameraSettingsScreen
 
 if platform == "android":
     from modules.camera_android import Camera
@@ -28,6 +30,8 @@ if platform == "android":
     from modules.voice_guidance_android import VoiceGuidance
 else:
     from modules.voice_guidance import VoiceGuidance
+
+
 
 MODEL_PATH = "assets/models/yolov8n_320.onnx"
 
@@ -89,18 +93,6 @@ class ObstaClearApp(App):
             size_hint=(1, 0.08),
         )
 
-        self.camera_source_spinner = Spinner(
-            text="Phone Camera",
-            values=("Phone Camera", "ESP32-CAM"),
-            size_hint=(1, 0.07)
-        )
-
-        self.camera_source_spinner.bind(
-            text=self.on_camera_source_selected
-        )
-
-        self._updating_source_spinner = False
-
         self.performance_label = Label(
             text="Preview: 0 FPS | Display: 0 FPS",
             font_size="12sp",
@@ -126,66 +118,44 @@ class ObstaClearApp(App):
             on_press=self.toggle_camera
         )
 
+        self.settings_button = Button(
+            text="CAMERA SETTINGS",
+            size_hint=(1, 0.07)
+        )
+
+        self.settings_button.bind(
+            on_press=self.open_camera_settings
+        )
+
         layout.add_widget(self.title_label)
         layout.add_widget(self.status_label)
-        layout.add_widget(self.camera_source_spinner)
+        layout.add_widget(self.settings_button)
         layout.add_widget(self.performance_label)
         layout.add_widget(self.camera_display)
         layout.add_widget(self.detection_label)
         layout.add_widget(self.camera_button)
 
-        return layout
+        main_screen = Screen(name="main")
+        main_screen.add_widget(layout)
 
-    def on_camera_source_selected(self, spinner, text):
+        self.settings_screen = CameraSettingsScreen(
+            on_back=self.show_main_screen,
+            name="camera_settings"
+        )
 
-        if self._updating_source_spinner:
-            return
+        self.screen_manager = ScreenManager()
 
-        # Prevent switching while detection is active
-        if self.camera_running or self.camera_wait_event is not None:
+        self.screen_manager.add_widget(main_screen)
+        self.screen_manager.add_widget(self.settings_screen)
 
-            self._updating_source_spinner = True
-            spinner.text = (
-                "ESP32-CAM"
-                if self.camera_source == "esp32"
-                else "Phone Camera"
-            )
-            self._updating_source_spinner = False
+        return self.screen_manager
 
-            self.status_label.text = (
-                "Stop detection before changing camera source."
-            )
-            return
+    def open_camera_settings(self, instance):
+        self.screen_manager.current = "camera_settings"
 
-        if text == "ESP32-CAM":
-
-            if self.esp32_camera is None:
-                self.status_label.text = (
-                    "ESP32-CAM is not configured yet. "
-                    "Connect it through Wi-Fi first."
-                )
-
-                self._updating_source_spinner = True
-                spinner.text = "Phone Camera"
-                self._updating_source_spinner = False
-                return
-
-            self.camera = self.esp32_camera
-            self.camera_source = "esp32"
-
-            self.status_label.text = (
-                "Camera source: ESP32-CAM"
-            )
-
-        else:
-
-            self.camera = self.phone_camera
-            self.camera_source = "phone"
-
-            self.status_label.text = (
-                "Camera source: Phone Camera"
-            )
-
+    def show_main_screen(self):
+        self.screen_manager.current = "main"
+    
     def on_start(self):
         self.start_detection()
 
