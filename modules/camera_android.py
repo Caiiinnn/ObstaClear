@@ -19,6 +19,7 @@ class Camera:
         self.on_ready = None
         self.on_error = None
         self.start_requested = False
+        self.rotation_degrees = 0
 
     def start(self, on_ready=None, on_error=None):
 
@@ -113,6 +114,10 @@ class Camera:
             width = self.bridge.getWidth()
             height = self.bridge.getHeight()
             row_stride = self.bridge.getRowStride()
+
+            self.rotation_degrees = int(
+                self.bridge.getRotationDegrees()
+            )
 
             if width <= 0 or height <= 0 or row_stride <= 0:
                 return False, None
