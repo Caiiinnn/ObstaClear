@@ -95,7 +95,12 @@ class ObstaClearApp(App):
 
         layout = BoxLayout(
             orientation="vertical",
-            padding=dp(12),
+            padding=[
+                dp(12),
+                dp(32),
+                dp(12),
+                dp(40)
+            ],
             spacing=dp(7)
         )
 
