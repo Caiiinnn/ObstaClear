@@ -35,22 +35,22 @@ else:
 
 MODEL_PATH = "assets/models/yolov8n_320.onnx"
 
-    def set_widget_background(widget, color, radius=16):
+def set_widget_background(widget, color, radius=16):
 
-        with widget.canvas.before:
-            Color(*color)
-            background = RoundedRectangle(
-                radius=[dp(radius)]
-            )
+    with widget.canvas.before:
+        Color(*color)
+        background = RoundedRectangle(
+            radius=[dp(radius)]
+        )
 
-    def update_background(instance, value):
-        background.pos = instance.pos
-        background.size = instance.size
+def update_background(instance, value):
+    background.pos = instance.pos
+    background.size = instance.size
 
-    widget.bind(
-        pos=update_background,
-        size=update_background
-    )
+widget.bind(
+    pos=update_background,
+    size=update_background
+)
 
 class ObstaClearApp(App):
 
