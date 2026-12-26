@@ -11,6 +11,8 @@ from kivy.uix.image import Image
 from kivy.uix.button import Button
 from kivy.utils import platform
 from kivy.uix.screenmanager import ScreenManager, Screen
+from kivy.metrics import dp
+from kivy.graphics import Color, RoundedRectangle
 
 from modules.camera_settings_screen import CameraSettingsScreen
 
@@ -31,9 +33,24 @@ if platform == "android":
 else:
     from modules.voice_guidance import VoiceGuidance
 
-
-
 MODEL_PATH = "assets/models/yolov8n_320.onnx"
+
+    def set_widget_background(widget, color, radius=16):
+
+        with widget.canvas.before:
+            Color(*color)
+            background = RoundedRectangle(
+                radius=[dp(radius)]
+            )
+
+    def update_background(instance, value):
+        background.pos = instance.pos
+        background.size = instance.size
+
+    widget.bind(
+        pos=update_background,
+        size=update_background
+    )
 
 class ObstaClearApp(App):
 
@@ -76,65 +93,149 @@ class ObstaClearApp(App):
 
         layout = BoxLayout(
             orientation="vertical",
-            padding=15,
-            spacing=10
+            padding=dp(16),
+            spacing=dp(10)
+        )
+
+        set_widget_background(
+            layout,
+            (0.035, 0.075, 0.11, 1),
+            radius=0
+        )
+
+        # HEADER
+
+        header = BoxLayout(
+            orientation="vertical",
+            size_hint=(1, 0.12),
+            spacing=dp(2)
         )
 
         self.title_label = Label(
             text="OBSTACLEAR",
             font_size="28sp",
             bold=True,
-            size_hint=(1, 0.10)
+            color=(1, 1, 1, 1),
+            halign="left",
+            valign="middle"
         )
 
-        self.status_label = Label(
-            text="System Status: Ready",
-            font_size="16sp",
-            size_hint=(1, 0.08),
+        subtitle = Label(
+            text="SMART OBSTACLE DETECTION",
+            font_size="11sp",
+            color=(0.55, 0.72, 0.82, 1),
+            halign="left"
         )
+
+        header.add_widget(self.title_label)
+        header.add_widget(subtitle)
+
+        # SYSTEM STATUS
+
+        self.status_label = Label(
+            text="SYSTEM STATUS: READY",
+            font_size="14sp",
+            bold=True,
+            color=(0.35, 0.9, 0.65, 1),
+            size_hint=(1, 0.07)
+        )
+
+        # PERFORMANCE
 
         self.performance_label = Label(
             text="Preview: 0 FPS | Display: 0 FPS",
-            font_size="12sp",
+            font_size="11sp",
+            color=(0.65, 0.75, 0.82, 1),
             size_hint=(1, 0.05)
         )
 
+        # CAMERA PREVIEW PANEL
+
+        preview_panel = BoxLayout(
+            orientation="vertical",
+            padding=dp(4),
+            size_hint=(1, 0.45)
+        )
+
+        set_widget_background(
+            preview_panel,
+            (0.09, 0.15, 0.20, 1)
+        )
+
         self.camera_display = Image(
-            size_hint=(1, 0.50)
+            size_hint=(1, 1)
+        )
+
+        preview_panel.add_widget(self.camera_display)
+
+        # DETECTION INFORMATION
+
+        detection_panel = BoxLayout(
+            orientation="vertical",
+            padding=dp(12),
+            size_hint=(1, 0.12)
+        )
+
+        set_widget_background(
+            detection_panel,
+            (0.08, 0.14, 0.19, 1)
         )
 
         self.detection_label = Label(
             text="Detected Objects: None",
             font_size="14sp",
-            size_hint=(1, 0.10)
+            color=(1, 1, 1, 1),
+            halign="left",
+            valign="middle"
         )
+
+        detection_panel.add_widget(
+            self.detection_label
+        )
+
+        # START / STOP DETECTION
 
         self.camera_button = Button(
             text="START DETECTION",
-            size_hint=(1, 0.10)
+            size_hint=(1, 0.10),
+            background_normal="",
+            background_down="",
+            background_color=(0.08, 0.43, 0.32, 1),
+            color=(1, 1, 1, 1),
+            font_size="16sp",
+            bold=True
         )
 
         self.camera_button.bind(
             on_press=self.toggle_camera
         )
 
+        # CAMERA SETTINGS
+
         self.settings_button = Button(
             text="CAMERA SETTINGS",
-            size_hint=(1, 0.07)
+            size_hint=(1, 0.09),
+            background_normal="",
+            background_down="",
+            background_color=(0.12, 0.23, 0.31, 1),
+            color=(1, 1, 1, 1),
+            font_size="14sp",
+            bold=True
         )
 
         self.settings_button.bind(
             on_press=self.open_camera_settings
         )
 
-        layout.add_widget(self.title_label)
+        # MAIN SCREEN WIDGET ORDER
+
+        layout.add_widget(header)
         layout.add_widget(self.status_label)
         layout.add_widget(self.performance_label)
-        layout.add_widget(self.camera_display)
-        layout.add_widget(self.detection_label)
+        layout.add_widget(preview_panel)
+        layout.add_widget(detection_panel)
         layout.add_widget(self.camera_button)
         layout.add_widget(self.settings_button)
-
         main_screen = Screen(name="main")
         main_screen.add_widget(layout)
 
