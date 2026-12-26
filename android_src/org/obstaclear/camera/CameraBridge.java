@@ -37,6 +37,7 @@ public class CameraBridge implements LifecycleOwner {
     private volatile int frameHeight;
     private volatile int rowStride;
     private volatile String error = "";
+    private volatile int rotationDegress;
 
     private CameraBridge() {
         lifecycleRegistry = new LifecycleRegistry(this);
@@ -132,6 +133,7 @@ public class CameraBridge implements LifecycleOwner {
             frameWidth = image.getWidth();
             frameHeight = image.getHeight();
             rowStride = plane.getRowStride();
+            rotationDegress = image.getImageInfo().getRotationDegress();
             ready = true;
 
         } catch (Exception e) {
@@ -160,6 +162,10 @@ public class CameraBridge implements LifecycleOwner {
 
     public static int getRowStride() {
         return instance == null ? 0 : instance.rowStride;
+    }
+
+    public static int getRotationDegrees(){
+        return instance == null ? 0 : instance.rotationDegrees;
     }
 
     public static String getError() {
