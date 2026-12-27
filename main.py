@@ -188,7 +188,9 @@ class ObstaClearApp(App):
         )
 
         self.camera_display = Image(
-            size_hint=(1, 0.88)
+            size_hint=(1, 0.88),
+            allow_stretch=True,
+            keep_ratio=True
         )
 
         preview_panel.add_widget(preview_heading)
