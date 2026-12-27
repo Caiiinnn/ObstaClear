@@ -326,6 +326,8 @@ class ObstaClearApp(App):
         self.settings_screen = CameraSettingsScreen(
             on_back=self.show_main_screen,
             on_source_change=self.on_camera_source_selected,
+            on_connect=self.connect_esp32_camera,
+            on_disconnect=self.disconnect_esp32_camera,
             current_source=self.camera_source,
             name="camera_settings"
         )
@@ -342,6 +344,109 @@ class ObstaClearApp(App):
 
     def show_main_screen(self):
         self.screen_manager.current = "main"
+
+    def connect_esp32_camera(self, ssid, password):
+
+        if platform != "android" or self.esp32_wifi is None:
+            self.settings_screen.set_connection_status(
+                "ESP32-CAM connection is only available on Android."
+            )
+            return
+
+        if self.esp32_wifi.is_connected():
+            self.settings_screen.set_connection_status(
+                "Wi-Fi is already connected. Checking video stream...",
+                connected=True
+            )
+            return
+
+        result = self.esp32_wifi.connect(
+            ssid,
+            password,
+            on_connected=self._on_esp32_wifi_connected,
+            on_error=self._on_esp32_wifi_error
+        )
+
+        if result is False:
+            self.settings_screen.set_connection_status(
+                self.esp32_wifi.error or "Could not start Wi-Fi connection."
+            )
+
+    def _on_esp32_wifi_connected(self):
+
+        self.settings_screen.set_connection_status(
+            "Wi-Fi connected. Starting camera video stream..."
+        )
+
+        self.esp32_camera = Esp32Camera(
+            self.esp32_wifi,
+            "http://192.168.4.1:81/stream"
+        )
+
+        result = self.esp32_camera.start(
+            on_ready=self._on_esp32_stream_ready,
+            on_error=self._on_esp32_stream_error
+        )
+
+        if result is False:
+            self._on_esp32_stream_error(
+                self.esp32_camera.error
+            )
+
+    def _on_esp32_stream_ready(self):
+
+        self.settings_screen.set_connection_status(
+            "ESP32-CAM connected. Video stream is ready. "
+            "Select ESP32-CAM as your camera source.",
+            connected=True
+        )
+
+    def _on_esp32_wifi_error(self, error):
+
+        if self.esp32_camera is not None:
+            self.esp32_camera.stop()
+            self.esp32_camera = None
+
+        self.esp32_wifi.disconnect()
+
+        self.settings_screen.set_connection_status(
+            "Wi-Fi connection failed: " + str(error)
+        )
+
+    def _on_esp32_stream_error(self, error):
+
+        if self.esp32_camera is not None:
+            self.esp32_camera.stop()
+            self.esp32_camera = None
+
+        if self.esp32_wifi is not None:
+            self.esp32_wifi.disconnect()
+
+        self.settings_screen.set_connection_status(
+            "Camera stream failed: " + str(error)
+        )
+
+    def disconnect_esp32_camera(self):
+
+        if self.camera_running or self.camera_wait_event is not None:
+            self.stop_detection()
+
+        if self.esp32_camera is not None:
+            self.esp32_camera.stop()
+            self.esp32_camera = None
+
+        if self.esp32_wifi is not None:
+            self.esp32_wifi.disconnect()
+
+        self.camera = self.phone_camera
+        self.camera_source = "phone"
+
+        self.settings_screen.current_source = "phone"
+        self.settings_screen.update_source_buttons()
+
+        self.settings_screen.set_connection_status(
+            "ESP32-CAM disconnected."
+        )
 
     def on_camera_source_selected(self, source):
 
@@ -366,8 +471,7 @@ class ObstaClearApp(App):
             if self.esp32_camera is None:
                 return (
                     False,
-                    "ESP32-CAM is not configured yet. "
-                    "Wi-Fi connection setup will be added next."
+                    "Connect to ESP32-CAM and wait for the video stream first."
                 )
 
             self.camera = self.esp32_camera
