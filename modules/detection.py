@@ -3,7 +3,7 @@ import cv2
 import numpy as np
 import onnxruntime as ort
 
-import modules.yolo_preprocess import (
+from modules.yolo_preprocess import (
     prepare_yolo_input,
     map_box_to_original
 )
@@ -45,7 +45,9 @@ class ObstacleDetector:
         ]
 
     def detect(self, frame):
-        height, width = frame.shape[:2](
+        height, width = frame.shape[:2]
+        
+        (
             blob,
             scale,
             pad_left,
