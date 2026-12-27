@@ -350,7 +350,7 @@ class ObstaClearApp(App):
         if self._restart_detection_on_return:
             self._restart_detection_on_return = False
 
-            Clock.schedulue_once(
+            Clock.schedule_once(
                 lambda dt: self.start_detection(),
                 0.2
             )
