@@ -5,6 +5,11 @@ import numpy as np
 
 from jnius import autoclass
 
+from modules.yolo_preprocess import(
+    prepare_yolo_input,
+    map_box_to_original
+)
+
 def load_java_detector_class():
     return autoclass("org.obstaclear.detection.OrtDetector")
 
@@ -78,29 +83,19 @@ class ObstacleDetector:
 
         height, width = frame.shape[:2]
 
-        image = cv2.resize(
-            frame,
-            (self.input_size, self.input_size)
-        )
-
-        image = cv2.cvtColor(
-            image,
-            cv2.COLOR_BGR2RGB
-        )
-
-        image = image.astype(np.float32) / 255.0
-        image = np.transpose(image, (2, 0, 1))
-
-        blob = np.expand_dims(
-            image,
-            axis=0
-        )
-
-        blob = np.ascontiguousarray(
+        # Prepare the image using aspect-ratio-preserving
+        # resizing and padding.
+        (
             blob,
-            dtype=np.float32
+            scale,
+            pad_left,
+            pad_top
+        ) = prepare_yolo_input(
+            frame,
+            self.input_size
         )
 
+        # Send the prepared image to the Android Java detector.
         output = self.java_detector.run(
             blob.tobytes()
         )
@@ -133,9 +128,6 @@ class ObstacleDetector:
         confidences = []
         class_ids = []
 
-        scale_x = width / self.input_size
-        scale_y = height / self.input_size
-
         for prediction in predictions:
 
             class_scores = prediction[4:]
@@ -148,11 +140,24 @@ class ObstacleDetector:
 
             cx, cy, box_width, box_height = prediction[:4]
 
-            x = int((cx - box_width / 2) * scale_x)
-            y = int((cy - box_height / 2) * scale_y)
+            # Convert coordinates from the padded model image
+            # back to the original camera frame.
+            box = map_box_to_original(
+                cx,
+                cy,
+                box_width,
+                box_height,
+                scale,
+                pad_left,
+                pad_top,
+                width,
+                height
+            )
 
-            box_width = int(box_width * scale_x)
-            box_height = int(box_height * scale_y)
+            if box is None:
+                continue
+
+            x, y, box_width, box_height = box
 
             boxes.append([
                 x,
@@ -204,6 +209,7 @@ class ObstacleDetector:
                 })
 
         return detections
+
 
     def close(self):
         if self.java_detector is not None:
