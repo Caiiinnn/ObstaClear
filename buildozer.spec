@@ -4,6 +4,8 @@ android.enable_androidx = True
 
 android.add_src = android_src
 
+android.extra_manifest_application_arguments = %(source.dir)s/android_src/manifest_application_arguments.xml
+
 android.gradle_dependencies = com.microsoft.onnxruntime:onnxruntime-android:1.23.0,androidx.camera:camera-core:1.4.2,androidx.camera:camera-camera2:1.4.2,androidx.camera:camera-lifecycle:1.4.2
 
 title = ObstaClear
