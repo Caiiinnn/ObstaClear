@@ -64,6 +64,8 @@ class ObstaClearApp(App):
         self.camera_source = "phone"
         self.detector_worker = None
 
+        self._restart_detection_on_return = False
+
         self.camera_running = False
         self.camera_wait_event = None
         self.texture = None
@@ -345,6 +347,14 @@ class ObstaClearApp(App):
     def show_main_screen(self):
         self.screen_manager.current = "main"
 
+        if self._restart_detection_on_return:
+            self._restart_detection_on_return = False
+
+            Clock.schedulue_once(
+                lambda dt: self.start_detection(),
+                0.2
+            )
+
     def connect_esp32_camera(self, ssid, password):
 
         if platform != "android" or self.esp32_wifi is None:
@@ -450,39 +460,38 @@ class ObstaClearApp(App):
 
     def on_camera_source_selected(self, source):
 
-        if self.camera_running or self.camera_wait_event is not None:
+        if source not in ("phone", "esp32"):
+            return False, "Unknown camera source."
+
+        if source == "esp32" and self.esp32_camera is None:
             return (
                 False,
-                "Please stop detection before changing camera sources."
+                "Connect to ESP32-CAM and wait for the video stream first."
             )
 
-        if source == "phone":
+        was_running = (
+            self.camera_running
+            or self.camera_wait_event is not None
+        )
 
+        if was_running:
+            self.stop_detection()
+
+        if source == "phone":
             self.camera = self.phone_camera
             self.camera_source = "phone"
 
-            return (
-                True,
-                "Phone Camera selected successfully."
-            )
+            message = "Phone Camera selected successfully."
 
-        if source == "esp32":
-
-            if self.esp32_camera is None:
-                return (
-                    False,
-                    "Connect to ESP32-CAM and wait for the video stream first."
-                )
-
+        else:
             self.camera = self.esp32_camera
             self.camera_source = "esp32"
 
-            return (
-                True,
-                "ESP32-CAM selected successfully."
-            )
+            message = "ESP32-CAM selected successfully."
 
-        return False, "Unknown camera source."
+        self._restart_detection_on_return = was_running
+
+        return True, message
     
     def on_start(self):
         self.start_detection()
