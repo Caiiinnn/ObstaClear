@@ -2,6 +2,9 @@
 
 android.enable_androidx = True
 
+android.add_resources = android_src/res
+android.apptheme = "@style/ObstaClearTheme"
+
 android.add_src = android_src
 
 android.extra_manifest_application_arguments = %(source.dir)s/android_src/manifest_application_arguments.xml
