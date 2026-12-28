@@ -29,7 +29,7 @@ class CameraSettingsScreen(Screen):
 
         layout = BoxLayout(
             orientation="vertical",
-            padding=[dp(20), dp(24), dp(20), dp(20)],
+            padding=[dp(20), dp(24), dp(20), dp(72)],
             spacing=dp(12)
         )
 
@@ -191,6 +191,10 @@ class CameraSettingsScreen(Screen):
             halign="center",
             valign="middle",
             size_hint=(1, 1)
+        )
+
+        self.connection_status.bind(
+            size=self.connection_status.setter("text_size")
         )
 
         back_button = Button(
