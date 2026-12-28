@@ -21,7 +21,7 @@ source.dir = .
 source.include_exts = py,png,jpg,jpeg,kv,atlas,onnx,ttf
 source.exclude_dirs = venv,.git,__pycache__
 
-version = 0.1.0
+version = 0.9.0
 
 requirements = python3,kivy,numpy,opencv
 
@@ -36,6 +36,7 @@ android.archs = arm64-v8a
 android.permissions = CAMERA, INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, CHANGE_WIFI_STATE, CHANGE_NETWORK_STATE, (name=android.permission.NEARBY_WIFI_DEVICES;usesPermissionFlags=neverForLocation), (name=android.permission.ACCESS_FINE_LOCATION;maxSdkVersion=32)
 
 android.accept_sdk_license = True
+android.release_artifact = apk
 
 p4a.branch = develop
 p4a.local_recipes = ./p4a_recipes
