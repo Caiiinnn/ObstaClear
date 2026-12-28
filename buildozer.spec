@@ -12,8 +12,10 @@ title = ObstaClear
 package.name = obstaclear
 package.domain = org.obstaclear
 
+icon.filename = assets/branding/obstaclear_logo.png
+
 source.dir = .
-source.include_exts = py,png,jpg,jpeg,kv,atlas,onnx
+source.include_exts = py,png,jpg,jpeg,kv,atlas,onnx,ttf
 source.exclude_dirs = venv,.git,__pycache__
 
 version = 0.1.0
@@ -22,6 +24,7 @@ requirements = python3,kivy,numpy,opencv
 
 orientation = portrait
 fullscreen = 0
+android.presplash_color = #040C29
 
 android.api = 36
 android.minapi = 24
