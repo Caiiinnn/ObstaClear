@@ -1,18 +1,25 @@
 import threading
 import time
 
-from modules.detection import ObstacleDetector
+from kivy.utils import platform
 
+if platform == "android":
+    from modules.detection_android import ObstacleDetector
+else:
+    from modules.detection import ObstacleDetector
 
 class DetectionWorker:
 
-    def __init__(self, camera, model_path):
+    def __init__(self, camera, model_path, java_detector_class=None):
 
         self.camera = camera
         self.model_path = model_path
 
+        self.java_detector_class = java_detector_class
+
         self.running = False
         self.thread = None
+        self.ready = False
 
         self.latest_frame = None
         self.latest_detections = []
@@ -37,8 +44,18 @@ class DetectionWorker:
 
     def _detection_loop(self):
 
+        detector = None
+
         try:
-            detector = ObstacleDetector(self.model_path)
+            if platform == "android":
+                detector = ObstacleDetector(
+                    self.model_path,
+                    self.java_detector_class
+                )
+            else:
+                detector = ObstacleDetector(self.model_path)
+
+            self.ready = True
 
             target_interval = 1.0 / 3.0
 
@@ -69,23 +86,24 @@ class DetectionWorker:
                 if frame_count >= 30:
                     average = total_inference_time / frame_count
 
-                    print("Average inference time:", round(average * 1000, 2), "ms")
+                    print(
+                        "Average inference time:",
+                        round(average * 1000, 2),
+                        "ms"
+                    )
 
-                    print("Detection FPS:", round(frame_count / (time.perf_counter() - benchmark_start), 2))
+                    print(
+                        "Detection FPS:",
+                        round(
+                            frame_count /
+                            (time.perf_counter() - benchmark_start),
+                            2
+                        )
+                    )
 
                     frame_count = 0
                     total_inference_time = 0
                     benchmark_start = time.perf_counter()
-
-                for item in detections:
-
-                    x, y, w, h = item["box"]
-
-                    label = (
-                        f'{item["label"]} '
-                        f'{item["confidence"]:.0%} '
-                        f'{item["position"]}'
-                    )
 
                 with self.lock:
                     self.latest_detections = detections
@@ -100,6 +118,15 @@ class DetectionWorker:
             self.error = str(error)
             print("Detection error:", error)
 
+        finally:
+            if detector is not None:
+                try:
+                    detector.close()
+                except Exception as error:
+                    print("Detector cleanup error:", error)
+
+            print("Detection worker finished.")
+
     def read_result(self):
         with self.lock:
             return self.latest_detections.copy()
@@ -110,7 +137,9 @@ class DetectionWorker:
 
         if self.thread is not None:
             self.thread.join(timeout=3)
-            self.thread = None
+
+            if not self.thread.is_alive():
+                self.thread = None
 
         with self.lock:
             self.latest_frame = None

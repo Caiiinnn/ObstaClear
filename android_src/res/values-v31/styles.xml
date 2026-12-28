@@ -1,0 +1,21 @@
+<resources>
+
+    <style name="ObstaClearTheme"
+        parent="@android:style/Theme.NoTitleBar">
+
+        <item name="android:windowBackground">#040C29</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowSplashScreenBackground">#040C29</item>
+
+    </style>
+
+    <style name="ObstaClearTheme.Fullscreen"
+        parent="@android:style/Theme.NoTitleBar.Fullscreen">
+
+        <item name="android:windowBackground">#040C29</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowSplashScreenBackground">#040C29</item>
+
+    </style>
+
+</resources>
