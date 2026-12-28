@@ -3,7 +3,7 @@
 android.enable_androidx = True
 
 android.add_resources = android_src/res
-android.apptheme = "@style/ObstaClearTheme"
+android.apptheme = @style/ObstaClearTheme
 
 android.add_src = android_src
 
