@@ -19,6 +19,7 @@ class DetectionWorker:
 
         self.running = False
         self.thread = None
+        self.ready = False
 
         self.latest_frame = None
         self.latest_detections = []
@@ -53,6 +54,8 @@ class DetectionWorker:
                 )
             else:
                 detector = ObstacleDetector(self.model_path)
+
+            self.ready = True
 
             target_interval = 1.0 / 3.0
 
