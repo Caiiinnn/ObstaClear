@@ -916,6 +916,8 @@ class ObstaClearApp(App):
 
             visible_objects = object_names[:3]
 
+            remaining = len(object_names) - len(visible_objects)
+
             message = "Detected: " + ", ".join(visible_objects)
 
             if remaining > 0:
