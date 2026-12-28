@@ -87,7 +87,7 @@ class ObstaClearApp(App):
         title = Label(
             text="[color=ffffff]OBSTA[/color][color=00dfff]CLEAR[/color]",
             markup=True,
-            font_name="assets/fonts/Radjhani-Bold.ttf",
+            font_name="assets/fonts/Rajdhani-Bold.ttf",
             font_size="38sp",
             bold=False,
         size_hint=(1, 0.10)
