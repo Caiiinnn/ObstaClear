@@ -136,7 +136,7 @@ class ObstaClearApp(App):
 
         self.loading_dots = dots
 
-        self.loading_label.text = "loading" + ("." * dots)
+        self.loading_label.text = "Loading" + ("." * dots)
 
     def build(self):
 
