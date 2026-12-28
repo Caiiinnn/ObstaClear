@@ -315,6 +315,14 @@ class ObstaClearApp(App):
             size_hint=(1, 0.70)
         )
 
+        self.detection_label.bind(
+            size=lambda instance, value: setattr(
+                instance,
+                "text_size",
+                (value[0], None)
+            )
+        )
+
         detection_panel.add_widget(detection_heading)
         detection_panel.add_widget(self.detection_label)
 
@@ -906,9 +914,15 @@ class ObstaClearApp(App):
                 for item in detections
             ]
 
-            self.detection_label.text = (
-                "Detected: " + ", ".join(object_names[:5])
-            )
+            visible_objects = object_names[:3]
+
+            message = "Detected: " + ", ".join(visible_objects)
+
+            if remaining > 0:
+                message += f" + {remaining} more"
+
+            self.detection_label.text = message
+
         else:
             self.detection_label.text = "Detected Objects: None"
 
