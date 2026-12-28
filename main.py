@@ -612,8 +612,8 @@ class ObstaClearApp(App):
         )
 
         if result is False:
-            self.status_label.text = (
-                "Camera unavailable: " + self.camera.error
+            self._on_camera_error(
+                self.camera.error or "Unable to start camera."
             )
             return
 
