@@ -12,7 +12,7 @@ from kivy.uix.button import Button
 from kivy.utils import platform
 from kivy.uix.screenmanager import ScreenManager, Screen
 from kivy.metrics import dp
-from kivy.graphics import Color, RoundedRectangle
+from kivy.graphics import Color, RoundedRectangle, Rectangle
 
 from modules.camera_settings_screen import CameraSettingsScreen
 
@@ -52,6 +52,91 @@ def set_widget_background(widget, color, radius=16):
     )
 
 class ObstaClearApp(App):
+    def create_splash_screen(self):
+
+        splash_screen = Screen(name="splash")
+
+        layout = BoxLayout(
+            orientation="vertical",
+            padding=[dp(20), dp(10), dp(20), dp(10)],
+            spacing=dp(8)
+        )
+
+        with layout.canvas.before:
+            Color(0.015, 0.045, 0.16, 1)
+            self.splash_background = Rectangle(
+                pos=layout.pos,
+                size=layout.size
+            )
+
+        def update_background(instance, value):
+            self.splash_background.pos = instance.pos
+            self.splash_background.size = instance.size
+
+        layout.bind(
+            pos=update_background,
+            size=update_background
+        )
+
+        # Top spacing
+        layout.add_widget(
+            Label(text="", size_hint=(1, 0.34))
+        )
+
+        # App name
+        title = Label(
+            text="[color=ffffff]OBSTA[/color][color=00dfff]CLEAR[/color]",
+            markup=True,
+            font_size="34sp",
+            bold=True,
+        size_hint=(1, 0.10)
+        )
+
+        layout.add_widget(title)
+
+        # Tagline
+        tagline = Label(
+            text="See Ahead. Move Safely.",
+            font_size="17sp",
+            italic=True,
+            color=(1, 1, 1, 1),
+            size_hint=(1, 0.07)
+        )
+
+        layout.add_widget(tagline)
+
+        # Spacing
+        layout.add_widget(
+            Label(text="", size_hint=(1, 0.18))
+        )
+
+        # Loading indicator
+        self.loading_label = Label(
+            text="Loading",
+            font_size="17sp",
+            color=(0.85, 0.95, 1, 1),
+            size_hint=(1, 0.07)
+        )
+
+        layout.add_widget(self.loading_label)
+
+        # Bottom spacing
+        layout.add_widget(
+            Label(text="", size_hint=(1, 0.24))
+        )
+
+        splash_screen.add_widget(layout)
+
+        return splash_screen
+
+    def animate_loading(self, dt):
+        dots = getattr(self, "loading_dots", 0)
+
+        dots = (dots + 1) % 4
+
+        self.loading_dots = dots
+
+        self.loading_label.text = "loading" + ("." * dots)
 
     def build(self):
 
@@ -338,8 +423,20 @@ class ObstaClearApp(App):
 
         self.screen_manager = ScreenManager()
 
+        self.splash_screen = self.create_splash_screen()
+
+        self.screen_manager.add_widget(self.splash_screen)
         self.screen_manager.add_widget(main_screen)
         self.screen_manager.add_widget(self.settings_screen)
+
+        self.screen_manager.current = "splash"
+
+        self.loading_dots = 0
+
+        Clock.schedule_interval(
+            self.animate_loading,
+            0.45
+        )
 
         return self.screen_manager
 
@@ -496,7 +593,11 @@ class ObstaClearApp(App):
         return True, message
     
     def on_start(self):
-        self.start_detection()
+
+        Clock.schedule_once(
+            lambda dt: self.start_detection(),
+            0.5
+        )
 
     def start_detection(self):
 
@@ -577,6 +678,11 @@ class ObstaClearApp(App):
 
         self.detector_worker.start()
 
+        Clock.schedule_interval(
+            self.check_model_ready,
+            0.1
+        )
+
         self.preview_running = True
 
         self.preview_thread = threading.Thread(
@@ -591,6 +697,24 @@ class ObstaClearApp(App):
             1.0 / 15.0
         )
 
+    def check_model_ready(self, dt):
+
+        if self.detector_worker is None:
+            return False
+
+        if self.detector_worker.error:
+            self.screen_manager.current = "main"
+            self.status_label.text = (
+                "AI Error: " + self.detector_worker.error
+            )
+            return False
+
+        if self.detector_worker.ready:
+            self.screen_manager.current = "main"
+            return False
+
+        return True
+
     def _on_camera_error(self, error):
 
         if self.camera_wait_event is not None:
@@ -602,6 +726,7 @@ class ObstaClearApp(App):
         self.camera_running = False
         self.status_label.text = "Camera Error: " + error
         self.camera_button.text = "START DETECTION"
+        self.screen_manager.current = "main"
 
     def _preview_loop(self):
 
